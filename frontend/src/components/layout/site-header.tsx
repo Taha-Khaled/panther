@@ -1,6 +1,7 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { STORE_NAME } from '@/lib/site'
+import { STORE_LOGO, STORE_NAME } from '@/lib/site'
 import { CartSlot, type CartSlotState } from './cart-slot'
 import { SearchBox } from './search-box'
 
@@ -20,7 +21,8 @@ export function SiteHeader({ categoryMenu, accountMenu, cart = NO_CART }: Readon
     <header className="relative border-b bg-background">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
         {categoryMenu}
-        <Link href="/" className="text-lg font-semibold tracking-tight">
+        <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <Image src={STORE_LOGO.src} width={STORE_LOGO.width} height={STORE_LOGO.height} alt="" priority className="h-8 w-auto dark:invert" />
           {STORE_NAME}
         </Link>
         <div className="order-last w-full sm:order-none sm:max-w-md sm:flex-1">

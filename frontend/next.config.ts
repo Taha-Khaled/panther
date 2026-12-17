@@ -15,6 +15,8 @@ requireEnv('API_BASE_URL')
 const imagesBaseUrl = new URL(requireEnv('IMAGES_BASE_URL'))
 
 const nextConfig: NextConfig = {
+  // Self-contained server.js + minimal node_modules for IIS HttpPlatformHandler hosting (MonsterASP).
+  output: 'standalone',
   images: {
     remotePatterns: [new URL(`${imagesBaseUrl.origin}/images/**`)],
     dangerouslyAllowLocalIP: LOCAL_HOSTS.has(imagesBaseUrl.hostname),

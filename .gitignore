@@ -1,0 +1,5 @@
+
+# Web Deploy publish profiles hold deploy passwords
+*.publishSettings
+# frontend deploy package
+dist/

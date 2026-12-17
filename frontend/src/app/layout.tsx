@@ -38,7 +38,7 @@ async function cartFor(role: UserRole | null): Promise<CartSlotState> {
 
 export const metadata: Metadata = {
   title: { default: STORE_NAME, template: `%s | ${STORE_NAME}` },
-  description: 'Clothes and shoes, delivered across Egypt. Prices in EGP, cash on delivery.',
+  description: "Panther men's clothing, delivered across Egypt. Prices in EGP, cash on delivery.",
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

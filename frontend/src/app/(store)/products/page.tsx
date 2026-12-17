@@ -18,7 +18,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Products',
-  description: 'Browse clothes and shoes by category, color, size and price.',
+  description: "Browse men's clothing by category, color, size and price.",
 }
 
 interface ProductsPageProps {
