@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { SiteHeader } from '@/components/layout/site-header'
 
 describe('SiteHeader', () => {
-  it('links the logo to the home page', () => {
+  it('links the logo and store name to the home page', () => {
     render(<SiteHeader />)
-    expect(screen.getByRole('link', { name: 'Store' })).toHaveAttribute('href', '/')
+    const home = screen.getByRole('link', { name: 'Panther' })
+    expect(home).toHaveAttribute('href', '/')
+    const logo = within(home).getByRole('presentation')
+    expect(logo).toHaveAttribute('alt', '')
+    expect(logo.getAttribute('src')).toContain('panther-logo.png')
   })
 
   it('has a search form that sends `search` to /products with GET', () => {

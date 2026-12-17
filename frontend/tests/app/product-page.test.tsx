@@ -55,6 +55,13 @@ describe('product page', () => {
     await expect(ProductPage(params('does-not-exist'))).rejects.toMatchObject({ digest: expect.stringContaining('404') })
   })
 
+  it.each(['basic-ribbed-top', 'running-shoes'])(
+    'shows the 404 page for %s, a product outside the Men collection',
+    async (slug) => {
+      await expect(ProductPage(params(slug))).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+    },
+  )
+
   it('lets other API errors reach the error page', async () => {
     server.use(http.get('http://api.test/api/products/:slug', () => apiError(500, 'internalError', 'Unexpected error.')))
     await expect(ProductPage(params('classic-cotton-t-shirt'))).rejects.toMatchObject({ code: 'internalError' })
@@ -63,9 +70,9 @@ describe('product page', () => {
 
 describe('product page metadata', () => {
   it('uses the product name as title and its description', async () => {
-    await expect(generateMetadata(params('running-shoes'))).resolves.toEqual({
-      title: 'Running Shoes',
-      description: 'Running Shoes from the seed catalog.',
+    await expect(generateMetadata(params('oxford-button-down-shirt'))).resolves.toEqual({
+      title: 'Oxford Button-Down Shirt',
+      description: 'Oxford Button-Down Shirt from the seed catalog.',
     })
   })
 
@@ -75,8 +82,15 @@ describe('product page metadata', () => {
     })
   })
 
-  it('loads the product with a single API call for the metadata', async () => {
-    await generateMetadata(params('classic-loafers'))
+  it('is the 404 page for a product outside the Men collection', async () => {
+    await expect(generateMetadata(params('classic-loafers'))).rejects.toMatchObject({
+      digest: expect.stringContaining('404'),
+    })
+  })
+
+  it('loads the product and the category tree once each for the metadata', async () => {
+    await generateMetadata(params('slim-fit-chinos'))
     expect(callCount('GET /api/products/:slug')).toBe(1)
+    expect(callCount('GET /api/categories')).toBe(1)
   })
 })

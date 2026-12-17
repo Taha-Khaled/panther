@@ -4,7 +4,8 @@ import { productDetails, productSummaries } from './catalog'
 
 // Cart fixtures built from the seed-like catalog fixture, so prices and limits match the 001 seed
 // values used in the acceptance criteria (Basic Ribbed Top 300; Classic Cotton T-Shirt Black/M max 1,
-// White/L max 0).
+// White/L max 0). The storefront only sells the Men collection, so guest carts (resolved through the
+// catalog) use a men product: Graphic Oversized Tee 450.
 
 /** The API's shipping fee in the seed configuration (the frontend never uses this value itself). */
 export const SHIPPING_FEE = 50
@@ -48,6 +49,7 @@ export function variantIdOf(slug: string, colorName: string, sizeName: string): 
 }
 
 export const RIBBED_TOP_WHITE_S = variantIdOf('basic-ribbed-top', 'White', 'S')
+export const GRAPHIC_TEE_BLACK_S = variantIdOf('graphic-oversized-tee', 'Black', 'S')
 export const TSHIRT_BLACK_M = variantIdOf('classic-cotton-t-shirt', 'Black', 'M')
 export const TSHIRT_WHITE_L = variantIdOf('classic-cotton-t-shirt', 'White', 'L')
 

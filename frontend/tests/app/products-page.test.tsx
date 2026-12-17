@@ -2,8 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import ProductsPage from '@/app/(store)/products/page'
+import { productSummaries } from '../fixtures/catalog'
 import { createCookieJar } from '../helpers/cookie-jar'
-import { apiError } from '../msw/handlers'
+import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
 
 vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
@@ -29,31 +30,59 @@ function captureListQuery() {
   return seen
 }
 
+/** Answers the list with 18 products in pages of 12, as a larger collection would be. */
+function serveEighteenProducts() {
+  server.use(
+    http.get(`${API}/api/products`, ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get('page') ?? 1)
+      const items = productSummaries.slice((page - 1) * 12, page * 12)
+      return HttpResponse.json({ items, page, pageSize: 12, totalCount: 18, totalPages: 2 })
+    }),
+  )
+}
+
 describe('products page', () => {
-  it('shows 18 products, 12 on the first page, with pagination (AC2)', async () => {
+  it('shows the 6 products of the Men collection on one page', async () => {
     await renderProducts()
     expect(screen.getByRole('heading', { level: 1, name: 'Products' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('6 products')
+    expect(screen.getAllByRole('article')).toHaveLength(6)
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+  })
+
+  it('shows 12 products on the first page, with pagination (AC2)', async () => {
+    serveEighteenProducts()
+    await renderProducts()
     expect(screen.getByRole('status')).toHaveTextContent('18 products')
     expect(screen.getAllByRole('article')).toHaveLength(12)
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
   })
 
   it('shows the remaining 6 on page 2', async () => {
+    serveEighteenProducts()
     await renderProducts({ page: '2' })
     expect(screen.getAllByRole('article')).toHaveLength(6)
     expect(screen.getByRole('link', { name: 'Previous page' })).toHaveAttribute('href', '/products')
   })
 
-  it('sends the URL query to the API with the fixed page size, dropping invalid values', async () => {
+  it('sends the URL query to the API with the Men collection and the fixed page size, dropping invalid values', async () => {
     const seen = captureListQuery()
-    await renderProducts({ search: 'shoes', size: '42', sort: 'bogus', page: '0', color: ['Black', 'White'] })
-    expect(seen[0].toString()).toBe('search=shoes&color=Black&color=White&size=42&sort=newest&page=1&pageSize=12')
+    await renderProducts({ search: 'tee', size: 'M', sort: 'bogus', page: '0', color: ['Black', 'White'] })
+    expect(seen[0].toString()).toBe('search=tee&category=men&color=Black&color=White&size=M&sort=newest&page=1&pageSize=12')
   })
 
-  it('shows the category products for Shoes (AC4: 6 products)', async () => {
-    await renderProducts({ category: 'shoes' })
-    expect(screen.getByRole('status')).toHaveTextContent('6 products')
+  it('shows the category products for Men pants (AC4: 2 products)', async () => {
+    await renderProducts({ category: 'men-pants' })
+    expect(screen.getByRole('status')).toHaveTextContent('2 products')
+    expect(screen.getAllByRole('article').map((card) => within(card).getByRole('heading').textContent)).toEqual(
+      expect.arrayContaining(['Slim Fit Chinos', 'Classic Denim Jeans']),
+    )
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+  })
+
+  it.each(['shoes', 'women-tops'])('shows the 404 page for %s, a category outside the Men collection', async (category) => {
+    await expect(renderProducts({ category })).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+    expect(callCount('GET /api/products')).toBe(0)
   })
 
   it('loads the filter options of the current category for the filter panel', async () => {
@@ -64,8 +93,8 @@ describe('products page', () => {
         return HttpResponse.json({ colors: [{ name: 'Brown', hexCode: '#6B4423' }], sizes: [{ name: '44' }], minPrice: 700, maxPrice: 1800 })
       }),
     )
-    await renderProducts({ category: 'shoes-sandals' })
-    expect(seen).toEqual(['shoes-sandals'])
+    await renderProducts({ category: 'men-shirts' })
+    expect(seen).toEqual(['men-shirts'])
     const sidebar = screen.getByRole('complementary', { name: 'Filters' })
     expect(within(sidebar).getByRole('checkbox', { name: 'Brown' })).toBeInTheDocument()
     expect(within(sidebar).getByRole('checkbox', { name: '44' })).toBeInTheDocument()

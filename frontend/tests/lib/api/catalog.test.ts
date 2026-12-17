@@ -3,21 +3,43 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { getCategories, getCategoriesOrEmpty, getFilterOptions, getProduct, getProducts } from '@/lib/api/catalog'
 import { createCookieJar } from '../../helpers/cookie-jar'
-import { apiError } from '../../msw/handlers'
+import { apiError, callCount } from '../../msw/handlers'
 import { server } from '../../msw/server'
 
 vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
 
 const API = 'http://api.test'
 
+/** Records the query of every product list request, answering with an empty page. */
+function captureProductQueries() {
+  const queries: string[] = []
+  server.use(
+    http.get(`${API}/api/products`, ({ request }) => {
+      queries.push(new URL(request.url).search)
+      return HttpResponse.json({ items: [], page: 1, pageSize: 12, totalCount: 0, totalPages: 0 })
+    }),
+  )
+  return queries
+}
+
 describe('catalog API', () => {
-  it('loads the category tree', async () => {
+  it('loads only the Men collection from the category tree, with its subcategories', async () => {
     const tree = await getCategories()
-    expect(tree.map((c) => c.name)).toEqual(['Men', 'Women', 'Shoes'])
+    expect(tree.map((c) => c.name)).toEqual(['Men'])
+    expect(tree[0].children.map((c) => c.slug)).toEqual(['men-t-shirts', 'men-shirts', 'men-pants'])
+  })
+
+  it('loads no categories when the API has no Men collection', async () => {
+    server.use(
+      http.get(`${API}/api/categories`, () =>
+        HttpResponse.json([{ name: 'Women', slug: 'women', children: [{ name: 'Tops', slug: 'women-tops' }] }]),
+      ),
+    )
+    await expect(getCategories()).resolves.toEqual([])
   })
 
   it('falls back to no categories when the tree cannot be loaded', async () => {
-    await expect(getCategoriesOrEmpty()).resolves.toHaveLength(3)
+    await expect(getCategoriesOrEmpty()).resolves.toHaveLength(1)
     server.use(http.get(`${API}/api/categories`, () => HttpResponse.error()))
     await expect(getCategoriesOrEmpty()).resolves.toEqual([])
   })
@@ -29,25 +51,27 @@ describe('catalog API', () => {
     await expect(getCategoriesOrEmpty()).rejects.toBe(signal)
   })
 
-  it('lists products with the default page of 12', async () => {
+  it('lists the 6 Men products with the default page of 12', async () => {
     const page = await getProducts()
-    expect(page).toMatchObject({ totalCount: 18, totalPages: 2, page: 1 })
-    expect(page.items).toHaveLength(12)
+    expect(page).toMatchObject({ totalCount: 6, totalPages: 1, page: 1 })
+    expect(page.items).toHaveLength(6)
+  })
+
+  it('limits the list to the Men collection when no category is given, without loading the tree', async () => {
+    const queries = captureProductQueries()
+    await getProducts()
+    await getProducts({ category: 'men' })
+    expect(queries).toEqual(['?category=men', '?category=men'])
+    expect(callCount('GET /api/categories')).toBe(0)
   })
 
   it('passes every list parameter to the API and drops featured=false', async () => {
-    let url: URL | undefined
-    server.use(
-      http.get(`${API}/api/products`, ({ request }) => {
-        url = new URL(request.url)
-        return HttpResponse.json({ items: [], page: 2, pageSize: 12, totalCount: 0, totalPages: 0 })
-      }),
-    )
+    const queries = captureProductQueries()
     await getProducts({
-      search: 'shoes',
-      category: 'shoes',
+      search: 'shirt',
+      category: 'men-shirts',
       color: ['Black'],
-      size: ['42', '43'],
+      size: ['M', 'L'],
       minPrice: 100,
       maxPrice: 900,
       featured: false,
@@ -55,14 +79,18 @@ describe('catalog API', () => {
       page: 2,
       pageSize: 12,
     })
-    expect(url?.search).toBe(
-      '?search=shoes&category=shoes&color=Black&size=42&size=43&minPrice=100&maxPrice=900&sort=priceAsc&page=2&pageSize=12',
-    )
+    expect(queries).toEqual([
+      '?search=shirt&category=men-shirts&color=Black&size=M&size=L&minPrice=100&maxPrice=900&sort=priceAsc&page=2&pageSize=12',
+    ])
   })
 
   it('sends featured=true when asked', async () => {
     const page = await getProducts({ featured: true })
-    expect(page.totalCount).toBe(6)
+    expect(page.items.map((p) => p.name)).toEqual([
+      'Classic Cotton T-Shirt',
+      'Oxford Button-Down Shirt',
+      'Classic Denim Jeans',
+    ])
   })
 
   it('rejects an unknown category with categoryNotFound', async () => {
@@ -70,10 +98,35 @@ describe('catalog API', () => {
     await expect(getFilterOptions('nope')).rejects.toMatchObject({ code: 'categoryNotFound' })
   })
 
+  it.each(['women', 'women-tops', 'shoes', 'shoes-sneakers'])(
+    'rejects %s, a category outside the Men collection, without listing its products',
+    async (category) => {
+      const queries = captureProductQueries()
+      await expect(getProducts({ category })).rejects.toMatchObject({ code: 'categoryNotFound', status: 404 })
+      await expect(getFilterOptions(category)).rejects.toMatchObject({ code: 'categoryNotFound', status: 404 })
+      expect(queries).toEqual([])
+      expect(callCount('GET /api/products/filters')).toBe(0)
+    },
+  )
+
+  it('rejects every category but Men when the API has no Men collection', async () => {
+    server.use(http.get(`${API}/api/categories`, () => HttpResponse.json([])))
+    await expect(getProducts({ category: 'men-shirts' })).rejects.toMatchObject({ code: 'categoryNotFound' })
+  })
+
   it('loads a product by slug', async () => {
     const product = await getProduct('classic-cotton-t-shirt')
     expect(product?.colors.map((c) => c.name)).toEqual(['Black', 'White', 'Navy'])
   })
+
+  it.each(['basic-ribbed-top', 'everyday-white-sneakers'])(
+    'returns null for %s, a product outside the Men collection',
+    async (slug) => {
+      await expect(getProduct(slug)).resolves.toBeNull()
+      expect(callCount('GET /api/products/:slug')).toBe(1)
+      expect(callCount('GET /api/categories')).toBe(1)
+    },
+  )
 
   it('returns null for an unknown or inactive product', async () => {
     await expect(getProduct('does-not-exist')).resolves.toBeNull()
@@ -96,8 +149,9 @@ describe('catalog API', () => {
     await expect(getProduct('classic-cotton-t-shirt')).rejects.toMatchObject({ code: 'internalError' })
   })
 
-  it('loads filter options for all products or one category', async () => {
-    await expect(getFilterOptions()).resolves.toMatchObject({ minPrice: 300, maxPrice: 2200 })
-    await expect(getFilterOptions('shoes')).resolves.toMatchObject({ minPrice: 400, maxPrice: 2200 })
+  it('loads filter options for the Men collection or one of its categories', async () => {
+    await expect(getFilterOptions()).resolves.toMatchObject({ minPrice: 350, maxPrice: 1100 })
+    await expect(getFilterOptions('men')).resolves.toMatchObject({ minPrice: 350, maxPrice: 1100 })
+    await expect(getFilterOptions('men-pants')).resolves.toMatchObject({ minPrice: 900, maxPrice: 1100 })
   })
 })

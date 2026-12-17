@@ -31,11 +31,13 @@ describe('root layout', () => {
     expect(html).toMatch(/<header[\s\S]*<main[^>]*><p>Page body<\/p><\/main>[\s\S]*<footer/)
   })
 
-  it('loads the category tree into the header menu and the footer', async () => {
+  it('loads the Men collection into the header menu and its subcategories into the footer', async () => {
     const html = await renderLayout()
     expect(html).toContain('>Categories<')
-    expect(html).toContain('href="/products?category=shoes-sneakers"')
-    expect(html).toMatch(/<footer[\s\S]*href="\/products\?category=women"/)
+    expect(html).toContain('href="/products?category=men-t-shirts"')
+    expect(html).not.toContain('category=women')
+    expect(html).not.toContain('category=shoes')
+    expect(html).toMatch(/<footer[\s\S]*href="\/products\?category=men-pants"/)
   })
 
   it('still renders, with an empty menu, when the categories cannot be loaded', async () => {
@@ -96,7 +98,7 @@ describe('root layout', () => {
     expect(callCount('GET /api/cart')).toBe(0)
   })
 
-  it('titles pages as "<page> | Store"', () => {
-    expect(metadata.title).toEqual({ default: 'Store', template: '%s | Store' })
+  it('titles pages as "<page> | Panther"', () => {
+    expect(metadata.title).toEqual({ default: 'Panther', template: '%s | Panther' })
   })
 })

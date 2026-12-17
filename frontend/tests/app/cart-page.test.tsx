@@ -5,7 +5,7 @@ import CartPage, { metadata } from '@/app/(store)/cart/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { addToGuestCart, clearGuestCart } from '@/lib/cart/guest-cart-store'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
-import { cartItem, RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../fixtures/cart'
+import { cartItem, GRAPHIC_TEE_BLACK_S, RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../fixtures/cart'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError, callCount } from '../msw/handlers'
@@ -33,9 +33,9 @@ describe('cart page', () => {
   })
 
   it("shows a visitor the browser's guest cart", async () => {
-    addToGuestCart({ variantId: RIBBED_TOP_WHITE_S, slug: 'basic-ribbed-top', quantity: 2 }, 5)
+    addToGuestCart({ variantId: GRAPHIC_TEE_BLACK_S, slug: 'graphic-oversized-tee', quantity: 2 }, 5)
     render(await page())
-    expect(await screen.findByRole('link', { name: 'Basic Ribbed Top' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Graphic Oversized Tee' })).toBeInTheDocument()
     expect(callCount('GET /api/cart')).toBe(0)
   })
 
