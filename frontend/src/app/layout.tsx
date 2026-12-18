@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { AccountMenu } from '@/components/layout/account-menu'
 import type { CartSlotState } from '@/components/layout/cart-slot'
 import { CategoryMenu } from '@/components/layout/category-menu'
+import { MetaPixelPageView } from '@/components/analytics/meta-pixel'
 import { MergeResultNotice } from '@/components/layout/merge-result-notice'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
@@ -17,6 +18,7 @@ import { getCategoriesOrEmpty } from '@/lib/api/catalog'
 import type { UserRole } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 import { unitCount } from '@/lib/cart/cart-view'
+import { metaPixelId, pixelBaseScript } from '@/lib/meta-pixel'
 import { STORE_NAME } from '@/lib/site'
 import { parseTheme, SYSTEM_THEME_SCRIPT, THEME_COOKIE } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -63,6 +65,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value)
   const user = session ? { fullName: session.user.fullName, role: session.user.role } : null
   const cart = await cartFor(user?.role ?? null)
+  // Ad tracking for shoppers only; the store's own admins stay out of the ad data.
+  const pixelId = user?.role === 'Admin' ? null : metaPixelId()
 
   return (
     <html
@@ -71,14 +75,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       className={cn('font-sans', locale === 'ar' ? cairo.variable : geist.variable, theme === 'dark' && 'dark')}
       suppressHydrationWarning
     >
-      {theme === null && (
-        <head>
-          <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
-        </head>
-      )}
+      <head>
+        {theme === null && <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />}
+        {pixelId && <script dangerouslySetInnerHTML={{ __html: pixelBaseScript(pixelId) }} />}
+      </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         {/* Client Components get the visitor's language from here. */}
         <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
+          {pixelId && <MetaPixelPageView />}
           <SiteHeader
             categoryMenu={<CategoryMenu categories={categories} />}
             accountMenu={<AccountMenu user={user} />}

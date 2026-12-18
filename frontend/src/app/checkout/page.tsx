@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { PixelEvent } from '@/components/analytics/meta-pixel'
 import { CartLines } from '@/components/cart/cart-lines'
 import { CartSummary } from '@/components/cart/cart-summary'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
@@ -8,6 +9,7 @@ import { getSession } from '@/lib/auth/session'
 import { fromServerCart } from '@/lib/cart/cart-view'
 import { loadCartForPage } from '@/lib/cart/load-cart'
 import { getConfig } from '@/lib/config'
+import { PIXEL_CURRENCY } from '@/lib/meta-pixel'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.checkout }
@@ -32,6 +34,10 @@ export default async function CheckoutPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6">
+      <PixelEvent
+        event="InitiateCheckout"
+        params={{ value: loaded.total, currency: PIXEL_CURRENCY, num_items: cart.unitCount }}
+      />
       <h1 className="text-2xl font-semibold">{t.checkout.title}</h1>
       <div className="grid gap-8 md:grid-cols-[1fr_22rem]">
         <CheckoutForm defaultName={session.user.fullName} />

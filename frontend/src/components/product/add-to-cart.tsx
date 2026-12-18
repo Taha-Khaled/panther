@@ -8,6 +8,7 @@ import type { I18n } from '@/i18n/format'
 import { addToCartAction } from '@/lib/cart/actions'
 import { addToGuestCart } from '@/lib/cart/guest-cart-store'
 import type { AddResult } from '@/lib/cart/guest-lines'
+import { PIXEL_CURRENCY, trackPixel } from '@/lib/meta-pixel'
 
 /**
  * Which cart the product page adds to: visitors the browser's guest cart, customers the server cart
@@ -18,6 +19,8 @@ export type CartMode = 'guest' | 'customer' | 'none'
 interface AddToCartProps {
   mode: CartMode
   slug: string
+  /** For the ad pixel's AddToCart event; no event when omitted. */
+  product?: { id: number; name: string; price: number }
   /** The chosen variant when a color and an in-stock size are selected; otherwise null. */
   variant: { id: number; maxQuantity: number } | null
   quantity: number
@@ -37,16 +40,29 @@ function guestMessage({ kind, limit }: AddResult, { t, format }: I18n): string {
 }
 
 /** Usable once a color and an in-stock size are chosen (spec FR-004, FR-005). */
-export function AddToCart({ mode, slug, variant, quantity }: Readonly<AddToCartProps>) {
+export function AddToCart({ mode, slug, product, variant, quantity }: Readonly<AddToCartProps>) {
   const [message, setMessage] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const i18n = useI18n()
   const { t } = i18n
   if (mode === 'none') return null
 
+  const trackAdded = (units: number) => {
+    if (!product || units <= 0) return
+    trackPixel('AddToCart', {
+      content_ids: [String(product.id)],
+      content_name: product.name,
+      content_type: 'product',
+      contents: [{ id: String(product.id), quantity: units }],
+      value: product.price * units,
+      currency: PIXEL_CURRENCY,
+    })
+  }
+
   const addForCustomer = (variantId: number) => {
     startTransition(async () => {
       const result = await addToCartAction({ variantId, quantity, returnPath: `/products/${slug}` })
+      if (result.ok) trackAdded(quantity)
       setMessage(result.ok ? t.product.added : result.message)
     })
   }
@@ -54,8 +70,13 @@ export function AddToCart({ mode, slug, variant, quantity }: Readonly<AddToCartP
   const add = () => {
     if (!variant) return
     setMessage(null)
-    if (mode === 'customer') addForCustomer(variant.id)
-    else setMessage(guestMessage(addToGuestCart({ variantId: variant.id, slug, quantity }, variant.maxQuantity), i18n))
+    if (mode === 'customer') {
+      addForCustomer(variant.id)
+      return
+    }
+    const result = addToGuestCart({ variantId: variant.id, slug, quantity }, variant.maxQuantity)
+    if (result.kind === 'added') trackAdded(quantity)
+    setMessage(guestMessage(result, i18n))
   }
 
   return (

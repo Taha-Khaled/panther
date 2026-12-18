@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { PixelEvent } from '@/components/analytics/meta-pixel'
 import { Price } from '@/components/catalog/price'
 import type { CartMode } from '@/components/product/add-to-cart'
 import { ProductView } from '@/components/product/product-view'
@@ -12,6 +13,7 @@ import { getSession } from '@/lib/auth/session'
 import { categoryHref } from '@/lib/catalog/product-query'
 import { getConfig } from '@/lib/config'
 import { withAbsoluteImageUrls } from '@/lib/images'
+import { PIXEL_CURRENCY } from '@/lib/meta-pixel'
 import { metaDescription } from '@/lib/seo'
 
 interface ProductPageProps {
@@ -43,6 +45,16 @@ export default async function ProductPage({ params }: Readonly<ProductPageProps>
 
   return (
     <ProductView product={withAbsoluteImageUrls(product, getConfig().imagesBaseUrl)} cartMode={mode}>
+      <PixelEvent
+        event="ViewContent"
+        params={{
+          content_ids: [String(product.id)],
+          content_name: product.name,
+          content_type: 'product',
+          value: product.price,
+          currency: PIXEL_CURRENCY,
+        }}
+      />
       <div className="flex flex-col gap-3">
         <nav aria-label={t.catalog.breadcrumb} className="text-sm text-muted-foreground">
           <span>{category.parentName}</span>
