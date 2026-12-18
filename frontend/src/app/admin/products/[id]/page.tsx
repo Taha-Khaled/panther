@@ -24,6 +24,7 @@ const formValues = (product: AdminProductDetails) => ({
   slug: product.slug,
   description: product.description,
   price: product.price,
+  compareAtPrice: product.compareAtPrice,
   categoryId: product.category.id,
   isFeatured: product.isFeatured,
 })

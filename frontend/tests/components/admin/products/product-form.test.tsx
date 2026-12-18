@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProductForm, SAVED_MESSAGE, SLUG_KEPT_MESSAGE } from '@/components/admin/products/product-form'
 import { createProductAction, updateProductAction } from '@/lib/admin/products/actions'
+import { COMPARE_AT_PRICE_MESSAGE } from '@/lib/admin/products/schema'
 import { CATEGORY_TREE } from '../../../fixtures/admin'
 
 vi.mock('@/lib/admin/products/actions', () => ({ createProductAction: vi.fn(), updateProductAction: vi.fn() }))
@@ -17,6 +18,7 @@ const current = {
   slug: 'classic-cotton-t-shirt',
   description: 'Soft cotton tee.',
   price: 350,
+  compareAtPrice: null as number | null,
   categoryId: 4,
   isFeatured: true,
 }
@@ -90,6 +92,7 @@ describe('ProductForm — create', () => {
       slug: '',
       description: 'Warm.',
       price: 450.5,
+      compareAtPrice: null,
       categoryId: 4,
       isFeatured: true,
     })
@@ -128,6 +131,50 @@ describe('ProductForm — create', () => {
     expect(create).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Create product' })).toBeDisabled()
     finish(undefined as never)
+  })
+})
+
+describe('ProductForm — price before discount', () => {
+  const label = 'Price before discount (EGP)'
+
+  it('sends the price before discount with the details', async () => {
+    create.mockResolvedValue(undefined as never)
+    render(<ProductForm categories={CATEGORY_TREE} />)
+    await fillValid()
+    await userEvent.type(field(label), '600')
+    await submit('Create product')
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ price: 450.5, compareAtPrice: 600 }))
+  })
+
+  it('checks in the browser that it is above the price', async () => {
+    render(<ProductForm categories={CATEGORY_TREE} />)
+    await fillValid()
+    await userEvent.type(field(label), '400')
+    await submit('Create product')
+    expect(await screen.findByText(COMPARE_AT_PRICE_MESSAGE)).toBeInTheDocument()
+    expect(field(label)).toHaveAccessibleDescription(COMPARE_AT_PRICE_MESSAGE)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("shows the server's error on its field", async () => {
+    update.mockResolvedValue({
+      ok: false,
+      message: 'Please check the highlighted fields.',
+      fieldErrors: { compareAtPrice: COMPARE_AT_PRICE_MESSAGE },
+    })
+    render(<ProductForm categories={CATEGORY_TREE} product={{ id: 1, values: { ...current, compareAtPrice: 500 } }} />)
+    expect(field(label)).toHaveValue(500)
+    await submit('Save details')
+    expect(await screen.findByText(COMPARE_AT_PRICE_MESSAGE)).toBeInTheDocument()
+    expect(field(label)).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('removes the discount when the field is cleared', async () => {
+    update.mockResolvedValue({ ok: true })
+    render(<ProductForm categories={CATEGORY_TREE} product={{ id: 1, values: { ...current, compareAtPrice: 500 } }} />)
+    await userEvent.clear(field(label))
+    await submit('Save details')
+    expect(update).toHaveBeenCalledWith(1, { ...current, compareAtPrice: null })
   })
 })
 

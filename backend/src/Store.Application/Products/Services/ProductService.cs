@@ -39,6 +39,7 @@ public sealed class ProductService(IAppDbContext db, IValidator<ProductListQuery
                 product.Name,
                 product.Slug,
                 product.Price,
+                product.CompareAtPrice,
                 product.Category.Name,
                 product.IsFeatured,
                 product.Images
@@ -72,6 +73,7 @@ public sealed class ProductService(IAppDbContext db, IValidator<ProductListQuery
                 candidate.Slug,
                 candidate.Description,
                 candidate.Price,
+                candidate.CompareAtPrice,
                 new ProductCategoryResponse(
                     candidate.Category.Name,
                     candidate.Category.Slug,
@@ -231,6 +233,7 @@ public sealed class ProductService(IAppDbContext db, IValidator<ProductListQuery
             row.Name,
             row.Slug,
             row.Price,
+            row.CompareAtPrice,
             row.CategoryName,
             row.IsFeatured,
             row.MainImageUrl,
@@ -278,6 +281,7 @@ public sealed class ProductService(IAppDbContext db, IValidator<ProductListQuery
             product.Slug,
             product.Description,
             product.Price,
+            product.CompareAtPrice,
             product.Category,
             colors,
             sizes,
@@ -297,6 +301,7 @@ public sealed class ProductService(IAppDbContext db, IValidator<ProductListQuery
         string Slug,
         string Description,
         decimal Price,
+        decimal? CompareAtPrice,
         ProductCategoryResponse Category);
 
     private sealed record VariantRow(
@@ -318,6 +323,7 @@ public sealed class ProductService(IAppDbContext db, IValidator<ProductListQuery
         string Name,
         string Slug,
         decimal Price,
+        decimal? CompareAtPrice,
         string CategoryName,
         bool IsFeatured,
         string? MainImageUrl,

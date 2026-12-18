@@ -1,12 +1,13 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import { loginAction } from '@/lib/auth/actions'
 import { readGuestCart } from '@/lib/cart/guest-cart-store'
-import { type LoginField, type LoginInput, loginSchema } from '@/lib/validation/auth-schemas'
+import { authSchemas, type LoginField, type LoginInput } from '@/lib/validation/auth-schemas'
 import { applyActionFailure, FormError } from './action-failure'
 import { FormField } from './form-field'
 
@@ -16,12 +17,15 @@ const FIELDS: readonly LoginField[] = ['phone', 'password']
 export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
   const [formError, setFormError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const t = useT()
+  // Messages in the visitor's language; the Server Action checks again with the same rules.
+  const schema = useMemo(() => authSchemas(t.validation).loginSchema, [t])
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { phone: '', password: '' } })
+  } = useForm<LoginInput>({ resolver: zodResolver(schema), defaultValues: { phone: '', password: '' } })
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null)
@@ -37,23 +41,25 @@ export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
       <FormError message={formError} />
       <FormField
         id="login-phone"
-        label="Phone"
+        label={t.auth.phone}
         type="tel"
         autoComplete="tel"
         inputMode="tel"
+        dir="ltr"
+        className="rtl:text-end"
         error={errors.phone?.message}
         {...register('phone')}
       />
       <FormField
         id="login-password"
-        label="Password"
+        label={t.auth.password}
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...register('password')}
       />
       <Button type="submit" disabled={pending}>
-        {pending ? 'Logging in…' : 'Log in'}
+        {pending ? t.auth.loggingIn : t.auth.logIn}
       </Button>
     </form>
   )

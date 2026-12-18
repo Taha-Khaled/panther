@@ -2,8 +2,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { STORE_LOGO, STORE_NAME } from '@/lib/site'
+import type { Theme } from '@/lib/theme'
 import { CartSlot, type CartSlotState } from './cart-slot'
+import { LanguageSwitch } from './language-switch'
 import { SearchBox } from './search-box'
+import { ThemeToggle } from './theme-toggle'
 
 interface SiteHeaderProps {
   /** Category navigation (US1). */
@@ -12,11 +15,13 @@ interface SiteHeaderProps {
   accountMenu?: ReactNode
   /** Which cart the header shows (006); none when omitted. */
   cart?: CartSlotState
+  /** The theme stored in the cookie, or null to follow the OS preference. */
+  theme?: Theme | null
 }
 
 const NO_CART: CartSlotState = { mode: 'none' }
 
-export function SiteHeader({ categoryMenu, accountMenu, cart = NO_CART }: Readonly<SiteHeaderProps>) {
+export function SiteHeader({ categoryMenu, accountMenu, cart = NO_CART, theme = null }: Readonly<SiteHeaderProps>) {
   return (
     <header className="relative border-b bg-background">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
@@ -28,7 +33,9 @@ export function SiteHeader({ categoryMenu, accountMenu, cart = NO_CART }: Readon
         <div className="order-last w-full sm:order-none sm:max-w-md sm:flex-1">
           <SearchBox />
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
+          <LanguageSwitch />
+          <ThemeToggle theme={theme} />
           {accountMenu}
           <CartSlot cart={cart} />
         </div>

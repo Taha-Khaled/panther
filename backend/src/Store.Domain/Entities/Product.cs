@@ -28,6 +28,10 @@ public class Product
     public string Slug { get; private set; }
     public string Description { get; private set; }
     public decimal Price { get; private set; }
+
+    /// <summary>The price before discount, shown struck through; null means no discount. Always above <see cref="Price"/>.</summary>
+    public decimal? CompareAtPrice { get; private set; }
+
     public bool IsActive { get; private set; }
     public bool IsFeatured { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -47,21 +51,36 @@ public class Product
         string description,
         decimal price,
         bool isFeatured,
-        DateTime now)
+        DateTime now,
+        decimal? compareAtPrice = null)
     {
-        EnsureValidDetails(name, slug, price);
-        return new Product(categoryId, name, slug, description, price, isActive: false, isFeatured, now);
+        EnsureValidDetails(name, slug, price, compareAtPrice);
+        return new Product(categoryId, name, slug, description, price, isActive: false, isFeatured, now)
+        {
+            CompareAtPrice = compareAtPrice
+        };
     }
 
-    /// <summary>Changes the editable details; never the active flag or the created date.</summary>
-    public void UpdateDetails(int categoryId, string name, string slug, string description, decimal price, bool isFeatured)
+    /// <summary>
+    /// Changes the editable details; never the active flag or the created date. A null
+    /// <paramref name="compareAtPrice"/> removes the discount.
+    /// </summary>
+    public void UpdateDetails(
+        int categoryId,
+        string name,
+        string slug,
+        string description,
+        decimal price,
+        bool isFeatured,
+        decimal? compareAtPrice)
     {
-        EnsureValidDetails(name, slug, price);
+        EnsureValidDetails(name, slug, price, compareAtPrice);
         CategoryId = categoryId;
         Name = name;
         Slug = slug;
         Description = description;
         Price = price;
+        CompareAtPrice = compareAtPrice;
         IsFeatured = isFeatured;
     }
 
@@ -71,7 +90,7 @@ public class Product
     /// <summary>Hides the product from the public catalog; it is never deleted (constitution V).</summary>
     public void Deactivate() => IsActive = false;
 
-    private static void EnsureValidDetails(string name, string slug, decimal price)
+    private static void EnsureValidDetails(string name, string slug, decimal price, decimal? compareAtPrice)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -86,6 +105,11 @@ public class Product
         if (price <= 0)
         {
             throw new DomainException("A product's price must be greater than 0.");
+        }
+
+        if (compareAtPrice <= price)
+        {
+            throw new DomainException("A product's price before discount must be higher than its price.");
         }
     }
 }

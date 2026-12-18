@@ -3,6 +3,8 @@
 import { ShoppingBag } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/client'
+import type { I18n } from '@/i18n/format'
 import { addToCartAction } from '@/lib/cart/actions'
 import { addToGuestCart } from '@/lib/cart/guest-cart-store'
 import type { AddResult } from '@/lib/cart/guest-lines'
@@ -13,8 +15,6 @@ import type { AddResult } from '@/lib/cart/guest-lines'
  */
 export type CartMode = 'guest' | 'customer' | 'none'
 
-const ADDED = 'Added to your cart.'
-
 interface AddToCartProps {
   mode: CartMode
   slug: string
@@ -23,16 +23,16 @@ interface AddToCartProps {
   quantity: number
 }
 
-function guestMessage({ kind, limit }: AddResult): string {
+function guestMessage({ kind, limit }: AddResult, { t, format }: I18n): string {
   switch (kind) {
     case 'added':
-      return ADDED
+      return t.product.added
     case 'capped':
-      return `${ADDED} You can have at most ${limit} of this item.`
+      return format(t.product.capped, { limit })
     case 'atLimit':
-      return `You already have the most you can buy of this item (${limit}).`
+      return format(t.product.atLimit, { limit })
     default:
-      return 'Your cart is full (30 different items).'
+      return t.product.cartFull
   }
 }
 
@@ -40,12 +40,14 @@ function guestMessage({ kind, limit }: AddResult): string {
 export function AddToCart({ mode, slug, variant, quantity }: Readonly<AddToCartProps>) {
   const [message, setMessage] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const i18n = useI18n()
+  const { t } = i18n
   if (mode === 'none') return null
 
   const addForCustomer = (variantId: number) => {
     startTransition(async () => {
       const result = await addToCartAction({ variantId, quantity, returnPath: `/products/${slug}` })
-      setMessage(result.ok ? ADDED : result.message)
+      setMessage(result.ok ? t.product.added : result.message)
     })
   }
 
@@ -53,16 +55,16 @@ export function AddToCart({ mode, slug, variant, quantity }: Readonly<AddToCartP
     if (!variant) return
     setMessage(null)
     if (mode === 'customer') addForCustomer(variant.id)
-    else setMessage(guestMessage(addToGuestCart({ variantId: variant.id, slug, quantity }, variant.maxQuantity)))
+    else setMessage(guestMessage(addToGuestCart({ variantId: variant.id, slug, quantity }, variant.maxQuantity), i18n))
   }
 
   return (
     <div className="flex flex-col gap-2">
       <Button size="lg" className="h-11" disabled={!variant || pending} onClick={add}>
         <ShoppingBag aria-hidden="true" />
-        Add to cart
+        {t.product.addToCart}
       </Button>
-      {!variant && <p className="text-sm text-muted-foreground">Choose a size to add this item to your cart.</p>}
+      {!variant && <p className="text-sm text-muted-foreground">{t.product.chooseSizeToAdd}</p>}
       <p role="status" className="min-h-5 text-sm">
         {message}
       </p>

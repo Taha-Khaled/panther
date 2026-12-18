@@ -96,6 +96,27 @@ public class ConstraintTests : IAsyncLifetime
         });
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(100.01, true)]
+    [InlineData(150.0, true)]
+    [InlineData(100.0, false)]
+    [InlineData(99.99, false)]
+    [InlineData(0.0, false)]
+    public async Task ProductCompareAtPrice_MustBeNullOrAbovePrice(double? compareAtPrice, bool accepted)
+    {
+        // The domain and the validator reject these first; write directly to prove the database safety net.
+        var value = (decimal?)compareAtPrice;
+        await ShouldMatchAsync(accepted, async () =>
+        {
+            await using var context = _db.CreateContext();
+            await context.Products.Where(p => p.Slug == NeverOrderedProduct)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.Price, 100m)
+                    .SetProperty(p => p.CompareAtPrice, value));
+        });
+    }
+
     [Fact]
     public async Task DuplicateProductColorSize_IsRejected()
     {

@@ -51,6 +51,8 @@ interface SeedProduct {
   name: string
   categorySlug: string
   price: number
+  /** The price before a discount (only some products are on sale). */
+  compareAtPrice?: number
   isFeatured: boolean
   colors: ColorName[]
   sizes: string[]
@@ -63,9 +65,9 @@ function sizeRange(from: string, to: string) {
 const seedProducts: SeedProduct[] = [
   { id: 1, name: 'Classic Cotton T-Shirt', categorySlug: 'men-t-shirts', price: 350, isFeatured: true, colors: ['Black', 'White', 'Navy'], sizes: sizeRange('S', 'XL') },
   { id: 2, name: 'Graphic Oversized Tee', categorySlug: 'men-t-shirts', price: 450, isFeatured: false, colors: ['Black', 'Gray'], sizes: sizeRange('S', 'XXL') },
-  { id: 3, name: 'Oxford Button-Down Shirt', categorySlug: 'men-shirts', price: 750, isFeatured: true, colors: ['White', 'Blue'], sizes: sizeRange('S', 'XL') },
+  { id: 3, name: 'Oxford Button-Down Shirt', categorySlug: 'men-shirts', price: 750, compareAtPrice: 900, isFeatured: true, colors: ['White', 'Blue'], sizes: sizeRange('S', 'XL') },
   { id: 4, name: 'Linen Summer Shirt', categorySlug: 'men-shirts', price: 850, isFeatured: false, colors: ['Beige', 'White'], sizes: sizeRange('M', 'XL') },
-  { id: 5, name: 'Slim Fit Chinos', categorySlug: 'men-pants', price: 900, isFeatured: false, colors: ['Beige', 'Navy', 'Black'], sizes: sizeRange('S', 'XL') },
+  { id: 5, name: 'Slim Fit Chinos', categorySlug: 'men-pants', price: 900, compareAtPrice: 1200, isFeatured: false, colors: ['Beige', 'Navy', 'Black'], sizes: sizeRange('S', 'XL') },
   { id: 6, name: 'Classic Denim Jeans', categorySlug: 'men-pants', price: 1100, isFeatured: true, colors: ['Blue', 'Black'], sizes: sizeRange('S', 'XXL') },
   { id: 7, name: 'Floral Midi Dress', categorySlug: 'women-dresses', price: 1250, isFeatured: true, colors: ['Red', 'Navy'], sizes: sizeRange('XS', 'L') },
   { id: 8, name: 'Casual Shirt Dress', categorySlug: 'women-dresses', price: 1050, isFeatured: false, colors: ['Beige', 'Black'], sizes: sizeRange('S', 'L') },
@@ -117,6 +119,7 @@ function toSummary(product: SeedProduct) {
     name: product.name,
     slug: slugify(product.name),
     price: product.price,
+    compareAtPrice: product.compareAtPrice ?? null,
     categoryName: categoryOf(product.categorySlug).name,
     isFeatured: product.isFeatured,
     mainImageUrl: imageUrl(product, product.colors[0]),
@@ -136,6 +139,7 @@ function toDetails(product: SeedProduct) {
     slug: slugify(product.name),
     description: `${product.name} from the seed catalog.`,
     price: product.price,
+    compareAtPrice: product.compareAtPrice ?? null,
     category: { name: category.name, slug: category.slug, parentName: category.parentName },
     colors: product.colors.map((name, i) => ({
       id: colorIds[i],

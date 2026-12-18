@@ -7,6 +7,7 @@ public sealed record ProductDetailsResponse(
     string Slug,
     string Description,
     decimal Price,
+    decimal? CompareAtPrice,
     ProductCategoryResponse Category,
     IReadOnlyList<ProductColorResponse> Colors,
     IReadOnlyList<ProductSizeResponse> Sizes,

@@ -99,6 +99,37 @@ describe('createProductAction', () => {
 })
 
 describe('updateProductAction', () => {
+  it('saves and removes a price before discount', async () => {
+    expect(await updateProductAction(1, { ...details, compareAtPrice: 600 })).toEqual({ ok: true })
+    expect(adminProducts()[0]).toMatchObject({ price: 450, compareAtPrice: 600 })
+    expect(await updateProductAction(1, { ...details, compareAtPrice: null })).toEqual({ ok: true })
+    expect(adminProducts()[0].compareAtPrice).toBeNull()
+  })
+
+  it('refuses a price before discount that is not above the price without calling the API', async () => {
+    expect(await updateProductAction(1, { ...details, compareAtPrice: 450 })).toEqual({
+      ok: false,
+      message: 'Please check the highlighted fields.',
+      fieldErrors: { compareAtPrice: 'Price before discount must be higher than the price.' },
+    })
+    expect(callCount('PUT /api/admin/products/:id')).toBe(0)
+  })
+
+  it("puts the API's price-before-discount error on its field", async () => {
+    server.use(
+      http.put(`${API}/api/admin/products/:id`, () =>
+        apiError(400, 'validationFailed', 'Validation failed.', {
+          compareAtPrice: ['Price before discount must be higher than the price.'],
+        }),
+      ),
+    )
+    expect(await updateProductAction(1, { ...details, compareAtPrice: 600 })).toEqual({
+      ok: false,
+      message: 'Please check the highlighted fields.',
+      fieldErrors: { compareAtPrice: 'Price before discount must be higher than the price.' },
+    })
+  })
+
   it('saves the details and refreshes', async () => {
     const result = await updateProductAction(1, { ...details, slug: 'classic-cotton-t-shirt', name: 'Classic Tee' })
     expect(result).toEqual({ ok: true })

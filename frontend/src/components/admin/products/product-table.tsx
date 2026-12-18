@@ -1,10 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { StackedCell, StackedRow, StackedTable } from '@/components/admin/stacked-table'
+import { Price } from '@/components/catalog/price'
 import { Badge } from '@/components/ui/badge'
 import type { AdminProductListItem } from '@/lib/api/admin/types'
 import { getConfig } from '@/lib/config'
-import { formatMoney } from '@/lib/format/money'
 import { imageAlt, imageSrc, isPlaceholder } from '@/lib/images'
 
 const COLUMNS = ['Image', 'Name', 'Category', 'Price', 'Status', 'Variants', 'Stock'] as const
@@ -25,7 +25,7 @@ function ProductRow({ product, imagesBaseUrl }: Readonly<{ product: AdminProduct
       </StackedCell>
       <StackedCell label="Category">{product.category.name}</StackedCell>
       <StackedCell label="Price">
-        <span className="tabular-nums">{formatMoney(product.price)}</span>
+        <Price price={product.price} compareAtPrice={product.compareAtPrice} className="font-normal tabular-nums" />
       </StackedCell>
       <StackedCell label="Status">
         <span className="flex flex-wrap gap-1">

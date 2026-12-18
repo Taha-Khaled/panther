@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { type SubmitEvent, useId, useOptimistic, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/i18n/client'
 import type { FilterOptions } from '@/lib/api/types'
 import { productsHref, type ProductListQuery, updateQuery } from '@/lib/catalog/product-query'
 
@@ -28,6 +29,7 @@ function readPrice(form: FormData, name: string): number | undefined {
 export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPanelProps>) {
   const router = useRouter()
   const id = useId()
+  const { t, format } = useI18n()
   const [priceError, setPriceError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [query, setOptimisticQuery] = useOptimistic(serverQuery)
@@ -46,7 +48,7 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
     const minPrice = readPrice(form, 'minPrice')
     const maxPrice = readPrice(form, 'maxPrice')
     if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
-      setPriceError('The minimum price must not be above the maximum.')
+      setPriceError(t.catalog.priceError)
       return
     }
     setPriceError(null)
@@ -60,7 +62,7 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
     <div className="flex flex-col gap-6 text-sm" aria-busy={isPending}>
       {options.colors.length > 0 && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-semibold">Colors</legend>
+          <legend className="mb-2 font-semibold">{t.catalog.colors}</legend>
           {options.colors.map((color) => (
             <label key={color.name} className="flex items-center gap-2">
               <input
@@ -78,7 +80,7 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
 
       {options.sizes.length > 0 && (
         <fieldset>
-          <legend className="mb-2 font-semibold">Sizes</legend>
+          <legend className="mb-2 font-semibold">{t.catalog.sizes}</legend>
           <div className="flex flex-wrap gap-2">
             {options.sizes.map((size) => (
               <label
@@ -100,10 +102,10 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
 
       <form onSubmit={applyPrices} key={`${query.minPrice}-${query.maxPrice}`} noValidate>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-semibold">Price (EGP)</legend>
+          <legend className="mb-2 font-semibold">{t.catalog.price}</legend>
           <div className="flex items-center gap-2">
             <label htmlFor={`${id}-min`} className="sr-only">
-              Minimum price
+              {t.catalog.minPrice}
             </label>
             <Input
               id={`${id}-min`}
@@ -112,11 +114,11 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
               min={0}
               inputMode="decimal"
               defaultValue={query.minPrice}
-              placeholder={options.minPrice === null ? 'Min' : `From ${options.minPrice}`}
+              placeholder={options.minPrice === null ? t.catalog.min : format(t.catalog.from, { price: options.minPrice })}
             />
             <span aria-hidden="true">–</span>
             <label htmlFor={`${id}-max`} className="sr-only">
-              Maximum price
+              {t.catalog.maxPrice}
             </label>
             <Input
               id={`${id}-max`}
@@ -125,7 +127,7 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
               min={0}
               inputMode="decimal"
               defaultValue={query.maxPrice}
-              placeholder={options.maxPrice === null ? 'Max' : `To ${options.maxPrice}`}
+              placeholder={options.maxPrice === null ? t.catalog.max : format(t.catalog.to, { price: options.maxPrice })}
             />
           </div>
           {priceError && (
@@ -134,7 +136,7 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
             </p>
           )}
           <Button type="submit" variant="outline" size="sm" className="self-start">
-            Apply price
+            {t.catalog.applyPrice}
           </Button>
         </fieldset>
       </form>
@@ -146,7 +148,7 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
           onChange={() => apply({ featured: !query.featured })}
           className="size-4"
         />
-        <span>Featured only</span>
+        <span>{t.catalog.featuredOnly}</span>
       </label>
 
       {hasFilters && (
@@ -155,7 +157,7 @@ export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPane
           className="self-start"
           onClick={() => apply({ color: [], size: [], minPrice: undefined, maxPrice: undefined, featured: false })}
         >
-          Clear filters
+          {t.catalog.clearFilters}
         </Button>
       )}
     </div>

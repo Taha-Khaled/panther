@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  COMPARE_AT_PRICE_MESSAGE,
   NAME_NEEDS_LETTER_MESSAGE,
   productSchema,
   SLUG_FORM_MESSAGE,
@@ -13,6 +14,7 @@ const valid = {
   slug: '',
   description: ' Warm. ',
   price: 450.5,
+  compareAtPrice: null,
   categoryId: 4,
   isFeatured: false,
 }
@@ -76,6 +78,27 @@ describe('productSchema (data-model.md "Form models" Product)', () => {
     expect(errorsFor({ price })).toEqual({})
   })
 
+  it('treats a missing price before discount as no discount', () => {
+    const withoutCompareAt: Partial<typeof valid> = { ...valid }
+    delete withoutCompareAt.compareAtPrice
+    expect(productSchema.parse(withoutCompareAt).compareAtPrice).toBeNull()
+  })
+
+  it.each([450.51, 600, 1_000_000])('accepts a price before discount of %s (above the price)', (compareAtPrice) => {
+    expect(errorsFor({ compareAtPrice })).toEqual({})
+  })
+
+  it.each([
+    [450.5, COMPARE_AT_PRICE_MESSAGE],
+    [300, COMPARE_AT_PRICE_MESSAGE],
+    [0, 'Price before discount must be more than 0.'],
+    [1_000_000.01, 'Price before discount must be at most 1,000,000.'],
+    [600.999, 'Price before discount can have at most 2 decimals.'],
+    [Number.NaN, 'Enter a valid price.'],
+  ])('checks the price before discount %s', (compareAtPrice, message) => {
+    expect(errorsFor({ compareAtPrice })).toEqual({ compareAtPrice: message })
+  })
+
   it.each([Number.NaN, 0, 1.5])('asks for a category instead of %s', (categoryId) => {
     expect(errorsFor({ categoryId })).toHaveProperty('categoryId')
   })
@@ -92,9 +115,11 @@ describe('toSaveProductInput', () => {
       slug: null,
       description: 'Warm.',
       price: 450.5,
+      compareAtPrice: null,
       categoryId: 4,
       isFeatured: false,
     })
+    expect(toSaveProductInput(productSchema.parse({ ...valid, compareAtPrice: 600 })).compareAtPrice).toBe(600)
   })
 
   it('sends a typed slug as-is', () => {

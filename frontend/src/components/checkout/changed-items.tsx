@@ -1,11 +1,15 @@
+'use client'
+
 import Link from 'next/link'
+import { useI18n } from '@/i18n/client'
+import type { I18n } from '@/i18n/format'
 import type { CartLineStatus } from '@/lib/api/types'
 import type { ChangedItem } from '@/lib/orders/actions'
 
-function statusText(status: CartLineStatus, maxQuantity: number): string {
-  if (status === 'unavailable') return 'no longer available'
-  if (status === 'outOfStock' || maxQuantity === 0) return 'out of stock'
-  return `only ${maxQuantity} available`
+function statusText(status: CartLineStatus, maxQuantity: number, { t, format }: I18n): string {
+  if (status === 'unavailable') return t.checkout.changedUnavailable
+  if (status === 'outOfStock' || maxQuantity === 0) return t.checkout.changedOutOfStock
+  return format(t.checkout.changedOnly, { count: maxQuantity })
 }
 
 /**
@@ -13,25 +17,27 @@ function statusText(status: CartLineStatus, maxQuantity: number): string {
  * was ordered and nothing charged; they fix the cart and try again.
  */
 export function ChangedItems({ items }: Readonly<{ items: readonly ChangedItem[] }>) {
+  const i18n = useI18n()
+  const { t } = i18n
   return (
     <div role="alert" className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
-      <p className="font-medium">Your order was not placed: some items in your cart changed.</p>
+      <p className="font-medium">{t.checkout.changedTitle}</p>
       {items.length > 0 && (
-        <ul className="list-disc pl-5">
+        <ul className="list-disc ps-5">
           {items.map((item, index) => {
             const details = [item.colorName, item.sizeName].filter(Boolean).join(' / ')
             return (
               // Items have no id of their own; the list never changes while it is shown.
               <li key={index}>
                 {item.name}
-                {details && ` (${details})`} — {statusText(item.status, item.maxQuantity)}
+                {details && ` (${details})`} — {statusText(item.status, item.maxQuantity, i18n)}
               </li>
             )
           })}
         </ul>
       )}
       <Link href="/cart" className="font-medium underline underline-offset-4">
-        Review your cart
+        {t.checkout.reviewCart}
       </Link>
     </div>
   )

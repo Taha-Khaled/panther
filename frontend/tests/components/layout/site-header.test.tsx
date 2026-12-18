@@ -1,6 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SiteHeader } from '@/components/layout/site-header'
+
+// The language switch refreshes the page through the router.
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
 
 describe('SiteHeader', () => {
   it('links the logo and store name to the home page', () => {
@@ -31,6 +37,21 @@ describe('SiteHeader', () => {
   it('shows the cart it is given', () => {
     render(<SiteHeader cart={{ mode: 'customer', count: 3 }} />)
     expect(screen.getByRole('link', { name: 'Cart, 3 items' })).toHaveAttribute('href', '/cart')
+  })
+
+  it('has a theme toggle next to the account menu, showing the stored theme', () => {
+    const { rerender } = render(<SiteHeader accountMenu={<span>Demo Customer</span>} />)
+    const toggle = screen.getByRole('button', { name: 'Switch to dark mode' })
+    expect(toggle.nextElementSibling).toHaveTextContent('Demo Customer')
+    document.documentElement.classList.add('dark')
+    rerender(<SiteHeader theme="dark" />)
+    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
+    document.documentElement.classList.remove('dark')
+  })
+
+  it('inverts the black logo in dark mode', () => {
+    render(<SiteHeader />)
+    expect(within(screen.getByRole('link', { name: 'Panther' })).getByRole('presentation')).toHaveClass('dark:invert')
   })
 
   it('renders the category and account menu slots', () => {

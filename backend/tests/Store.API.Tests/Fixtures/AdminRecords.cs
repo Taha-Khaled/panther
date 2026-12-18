@@ -16,6 +16,7 @@ public sealed record AdminProductBody(
     string Slug,
     string Description,
     decimal Price,
+    decimal? CompareAtPrice,
     AdminCategoryBody Category,
     bool IsActive,
     bool IsFeatured,
@@ -31,6 +32,7 @@ public sealed record AdminProductListItemBody(
     string Slug,
     AdminListCategoryBody Category,
     decimal Price,
+    decimal? CompareAtPrice,
     bool IsActive,
     bool IsFeatured,
     int VariantCount,
@@ -75,14 +77,20 @@ public static class AdminRecords
     public static Task<HttpResponseMessage> PutStockAsync(this HttpClient client, int variantId, int stock, string version) =>
         client.PutAsJsonAsync($"/api/admin/variants/{variantId}", new { stock, version });
 
-    public static object ProductBody(string name, int categoryId, string? slug = null, decimal price = 500m) => new
+    public static object ProductBody(
+        string name,
+        int categoryId,
+        string? slug = null,
+        decimal price = 500m,
+        decimal? compareAtPrice = null) => new
     {
         name,
         slug,
         description = "Test product",
         price,
         categoryId,
-        isFeatured = false
+        isFeatured = false,
+        compareAtPrice
     };
 
     public static Task<HttpResponseMessage> PatchImageAsync(this HttpClient client, int imageId, object body) =>

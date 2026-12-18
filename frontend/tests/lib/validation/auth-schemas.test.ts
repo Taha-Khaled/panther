@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { loginSchema, registerSchema } from '@/lib/validation/auth-schemas'
+import { ar } from '@/i18n/dictionaries/ar'
+import { en } from '@/i18n/dictionaries/en'
+import { authSchemas, loginSchema, registerSchema } from '@/lib/validation/auth-schemas'
+import { zodFieldErrors } from '@/lib/validation/field-errors'
 
 const valid = { fullName: 'Nour Ali', email: 'nour@example.com', phone: '+20100123', password: 'secret123' }
 
@@ -86,5 +89,19 @@ describe('loginSchema', () => {
   it('limits the password to 128 characters', () => {
     expect(loginSchema.safeParse({ phone: '0100', password: 'x'.repeat(128) }).success).toBe(true)
     expect(loginSchema.safeParse({ phone: '0100', password: 'x'.repeat(129) }).success).toBe(false)
+  })
+})
+
+describe('authSchemas', () => {
+  it('uses the messages of the given language', () => {
+    const { loginSchema: arabicLogin, phoneSchema: arabicPhone } = authSchemas(ar.validation)
+    const result = arabicLogin.safeParse({ phone: '', password: '' })
+    expect(zodFieldErrors(result.error!)).toEqual({ phone: 'رقم الهاتف مطلوب.', password: 'كلمة المرور مطلوبة.' })
+    expect(arabicPhone.safeParse('1'.repeat(21)).error?.issues[0].message).toBe('يجب ألا يزيد رقم الهاتف عن 20 رقمًا.')
+  })
+
+  it('builds each language once, English being the default schemas', () => {
+    expect(authSchemas(ar.validation)).toBe(authSchemas(ar.validation))
+    expect(authSchemas(en.validation).loginSchema).toBe(loginSchema)
   })
 })

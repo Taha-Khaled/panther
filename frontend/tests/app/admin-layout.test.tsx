@@ -1,9 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminLayout from '@/app/admin/layout'
+import { OrderStatusBadge } from '@/components/orders/order-status-badge'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { withLocale } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 
 let jar: CookieJar
@@ -27,6 +29,19 @@ describe('admin layout (FR-001, FR-002)', () => {
     const nav = screen.getByRole('navigation', { name: 'Admin' })
     expect(within(nav).getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByText('Page body')).toBeInTheDocument()
+  })
+
+  it('stays English and left-to-right when the storefront is in Arabic', async () => {
+    writeSession(jar, authResponse(adminUser))
+    // The root layout provides Arabic; the admin area overrides it for its content.
+    const element = await AdminLayout({ children: <OrderStatusBadge status="Pending" /> })
+    const { container } = render(withLocale('ar', element))
+    const area = container.firstElementChild!
+    expect(area).toHaveAttribute('dir', 'ltr')
+    expect(area).toHaveAttribute('lang', 'en')
+    expect(screen.getByRole('heading', { name: 'Admin area' })).toBeInTheDocument()
+    expect(within(area as HTMLElement).getByText('Pending')).toBeInTheDocument()
+    expect(screen.queryByText('قيد الانتظار')).not.toBeInTheDocument()
   })
 
   it('sends a visitor to login, even without the proxy', async () => {

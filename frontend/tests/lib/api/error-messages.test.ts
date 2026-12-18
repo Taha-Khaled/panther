@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 
 describe('friendlyMessage', () => {
@@ -47,5 +48,17 @@ describe('friendlyMessage', () => {
 
   it.each(['internalError', 'unexpected', 'somethingNew'])('falls back to the generic message for %s', (code) => {
     expect(friendlyMessage(code)).toBe(GENERIC_ERROR_MESSAGE)
+  })
+})
+
+describe('friendlyMessage in another language', () => {
+  it('uses the given messages', () => {
+    expect(friendlyMessage('invalidCredentials', ar.errors)).toBe('رقم الهاتف أو كلمة المرور غير صحيحة.')
+    expect(friendlyMessage('somethingNew', ar.errors)).toBe(ar.errors.generic)
+  })
+
+  it('never takes a prototype property for a message', () => {
+    expect(friendlyMessage('toString')).toBe(GENERIC_ERROR_MESSAGE)
+    expect(friendlyMessage('constructor', ar.errors)).toBe(ar.errors.generic)
   })
 })

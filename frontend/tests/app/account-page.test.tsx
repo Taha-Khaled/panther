@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import AccountPage, { metadata } from '@/app/account/page'
+import AccountPage, { generateMetadata } from '@/app/account/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { authResponse, customerUser, phoneOnlyCustomer } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
@@ -22,7 +22,7 @@ describe('account page', () => {
   it("shows the customer's name, phone and email from the API", async () => {
     writeSession(jar, authResponse(customerUser))
     render(await AccountPage())
-    expect(metadata.title).toBe('My account')
+    expect((await generateMetadata()).title).toBe('My account')
     expect(screen.getByRole('heading', { name: 'My account' })).toBeInTheDocument()
     expect(screen.getByText('Demo Customer')).toBeInTheDocument()
     expect(screen.getByText('Phone')).toBeInTheDocument()

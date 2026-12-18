@@ -10,6 +10,7 @@ public sealed record AdminProductListItemResponse(
     string Slug,
     AdminProductListCategoryResponse Category,
     decimal Price,
+    decimal? CompareAtPrice,
     bool IsActive,
     bool IsFeatured,
     int VariantCount,

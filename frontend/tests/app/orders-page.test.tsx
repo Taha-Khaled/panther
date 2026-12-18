@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import OrdersPage, { metadata } from '@/app/account/orders/page'
+import OrdersPage, { generateMetadata } from '@/app/account/orders/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { authResponse, customerUser } from '../fixtures/auth'
 import { orderDetails } from '../fixtures/orders'
@@ -37,7 +37,7 @@ describe('my orders page', () => {
   it('lists the orders newest first with Cairo-time dates (AC 8)', async () => {
     setServerOrders(ordersOldestFirst(3))
     render(await page())
-    expect(metadata.title).toBe('My orders')
+    expect((await generateMetadata()).title).toBe('My orders')
     expect(screen.getByRole('heading', { level: 1, name: 'My orders' })).toBeInTheDocument()
     expect(orderNumbers()).toEqual(['ORD-0003', 'ORD-0002', 'ORD-0001'])
     expect(screen.getByRole('list', { name: 'Orders' })).toHaveTextContent('3 Nov 2026, 12:00')

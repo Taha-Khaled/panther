@@ -3,6 +3,7 @@
 import { Minus, Plus } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import type { ProductDetails } from '@/lib/api/types'
 import {
   availableSizes,
@@ -35,6 +36,7 @@ const choiceClass =
 
 export function ProductView({ product, children, cartMode = 'none' }: Readonly<ProductViewProps>) {
   const [selection, setSelection] = useState(() => initialSelection(product))
+  const t = useT()
   const color = product.colors.find((c) => c.id === selection.colorId)
   const max = maxQuantity(product, selection)
   const colorSoldOut = availableSizes(product, selection.colorId).length === 0
@@ -56,7 +58,7 @@ export function ProductView({ product, children, cartMode = 'none' }: Readonly<P
         {product.colors.length > 0 && (
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">
-              Color: <span className="font-normal">{color?.name}</span>
+              {t.product.color} <span className="font-normal">{color?.name}</span>
             </legend>
             <div className="flex flex-wrap gap-2">
               {product.colors.map((option) => (
@@ -78,7 +80,7 @@ export function ProductView({ product, children, cartMode = 'none' }: Readonly<P
         )}
 
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Size</legend>
+          <legend className="mb-2 text-sm font-semibold">{t.product.size}</legend>
           <div className="flex flex-wrap gap-2">
             {product.sizes.map((option) => {
               const available = isSizeAvailable(product, selection.colorId, option.id)
@@ -94,39 +96,39 @@ export function ProductView({ product, children, cartMode = 'none' }: Readonly<P
                     className="sr-only"
                   />
                   <span>{option.name}</span>
-                  {!available && <span className="sr-only"> (out of stock)</span>}
+                  {!available && <span className="sr-only"> {t.product.sizeOutOfStock}</span>}
                 </label>
               )
             })}
           </div>
           {colorSoldOut && (
             <p role="status" className="mt-2 text-sm text-destructive">
-              This color is out of stock.
+              {t.product.colorSoldOut}
             </p>
           )}
         </fieldset>
 
         <div className="flex flex-col gap-2">
           <span id="quantity-label" className="text-sm font-semibold">
-            Quantity
+            {t.product.quantity}
           </span>
           <div className="flex items-center gap-3" role="group" aria-labelledby="quantity-label">
             <Button
               variant="outline"
               size="icon"
-              aria-label="Decrease quantity"
+              aria-label={t.product.decrease}
               disabled={selection.quantity <= 1}
               onClick={() => setSelection(setQuantity(product, selection, selection.quantity - 1))}
             >
               <Minus aria-hidden="true" />
             </Button>
-            <output aria-live="polite" aria-label="Quantity" className="min-w-6 text-center tabular-nums">
+            <output aria-live="polite" aria-label={t.product.quantity} className="min-w-6 text-center tabular-nums">
               {selection.quantity}
             </output>
             <Button
               variant="outline"
               size="icon"
-              aria-label="Increase quantity"
+              aria-label={t.product.increase}
               disabled={selection.quantity >= max}
               onClick={() => setSelection(setQuantity(product, selection, selection.quantity + 1))}
             >
@@ -134,9 +136,9 @@ export function ProductView({ product, children, cartMode = 'none' }: Readonly<P
             </Button>
           </div>
           {selection.sizeId === null && !colorSoldOut && (
-            <p className="text-sm text-muted-foreground">Choose a size to change the quantity.</p>
+            <p className="text-sm text-muted-foreground">{t.product.chooseSizeForQuantity}</p>
           )}
-          {selection.sizeId !== null && max === 1 && <p className="text-sm text-muted-foreground">Only 1 left in this size.</p>}
+          {selection.sizeId !== null && max === 1 && <p className="text-sm text-muted-foreground">{t.product.onlyOneLeft}</p>}
         </div>
 
         {/* A new variant starts without the previous variant's message. */}

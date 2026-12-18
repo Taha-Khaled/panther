@@ -17,7 +17,8 @@ public class SchemaTests : IAsyncLifetime
 
     private static readonly string[] ExpectedCheckConstraints =
     [
-        "CK_Products_Price", "CK_ProductVariants_Stock", "CK_CartItems_Quantity", "CK_OrderItems_Quantity"
+        "CK_Products_Price", "CK_Products_CompareAtPrice", "CK_ProductVariants_Stock", "CK_CartItems_Quantity",
+        "CK_OrderItems_Quantity"
     ];
 
     // data-model.md "Requirement mapping": FR-003 and FR-004.
@@ -38,6 +39,8 @@ public class SchemaTests : IAsyncLifetime
     ];
 
     private sealed record ColumnInfo(string Name, string Type, int? MaxLength, bool IsNullable);
+
+    private sealed record PriceColumnInfo(string Name, string Type, int Precision, int Scale, bool IsNullable);
 
     private readonly TestDatabase _db = new();
 
@@ -116,6 +119,27 @@ public class SchemaTests : IAsyncLifetime
             .ToListAsync();
 
         columns.ShouldBe([new ColumnInfo("RowVersion", "timestamp", null, false)]);
+    }
+
+    [Fact]
+    public async Task Migrate_AddsNullableCompareAtPriceWithThePricePrecision()
+    {
+        await using var context = _db.CreateContext();
+
+        var columns = await context.Database
+            .SqlQuery<PriceColumnInfo>($"""
+                SELECT COLUMN_NAME AS Name, DATA_TYPE AS Type, CAST(NUMERIC_PRECISION AS int) AS Precision,
+                       NUMERIC_SCALE AS Scale, CAST(CASE WHEN IS_NULLABLE = 'YES' THEN 1 ELSE 0 END AS bit) AS IsNullable
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_NAME = 'Products' AND COLUMN_NAME IN ('Price', 'CompareAtPrice')
+                """)
+            .ToListAsync();
+
+        columns.ShouldBe(
+        [
+            new PriceColumnInfo("Price", "decimal", 18, 2, false),
+            new PriceColumnInfo("CompareAtPrice", "decimal", 18, 2, true)
+        ], ignoreOrder: true);
     }
 
     [Fact]

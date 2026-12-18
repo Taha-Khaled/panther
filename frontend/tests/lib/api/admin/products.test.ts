@@ -12,7 +12,7 @@ let jar: CookieJar
 vi.mock('next/headers', () => ({ cookies: async () => jar }))
 
 const API = 'http://api.test'
-const newProduct = { name: 'Test Hoodie', slug: null, description: 'Warm', price: 500, categoryId: 4, isFeatured: false }
+const newProduct = { name: 'Test Hoodie', slug: null, description: 'Warm', price: 500, compareAtPrice: null, categoryId: 4, isFeatured: false }
 
 async function apiCode(promise: Promise<unknown>) {
   try {

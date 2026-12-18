@@ -28,6 +28,13 @@ describe('product page', () => {
     expect(screen.getByRole('group', { name: /^Color/ })).toBeInTheDocument()
   })
 
+  it('shows the price before the discount struck through with the percent off', async () => {
+    render(await ProductPage(params('oxford-button-down-shirt')))
+    expect(screen.getByText('Original price').closest('s')).toHaveTextContent(/^Original price EGP.900\.00$/)
+    expect(screen.getByText('Sale price').parentElement).toHaveTextContent(/^Sale price EGP.750\.00$/)
+    expect(screen.getByText('-17%')).toBeInTheDocument()
+  })
+
   it('loads images from the images host', async () => {
     render(await ProductPage(params('classic-cotton-t-shirt')))
     const src = decodeURIComponent(screen.getByRole('img', { name: 'Classic Cotton T-Shirt – Black' }).getAttribute('src') ?? '')

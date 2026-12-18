@@ -1,13 +1,19 @@
 import { render, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
-import ProductsPage from '@/app/(store)/products/page'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ProductsPage, { generateMetadata } from '@/app/(store)/products/page'
 import { productSummaries } from '../fixtures/catalog'
 import { createCookieJar } from '../helpers/cookie-jar'
+import { withLocale } from '../helpers/i18n'
 import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
 
-vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
+let jar = createCookieJar()
+vi.mock('next/headers', () => ({ cookies: async () => jar }))
+
+beforeEach(() => {
+  jar = createCookieJar()
+})
 vi.mock('next/navigation', async (importActual) => ({
   ...(await importActual<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn() }),
@@ -42,6 +48,22 @@ function serveEighteenProducts() {
 }
 
 describe('products page', () => {
+  it('has a title and description', async () => {
+    await expect(generateMetadata()).resolves.toEqual({
+      title: 'Products',
+      description: "Browse men's clothing by category, color, size and price.",
+    })
+  })
+
+  it('is shown in Arabic, with the Arabic plural for the number of products', async () => {
+    jar = createCookieJar({ locale: 'ar' })
+    expect((await generateMetadata()).title).toBe('المنتجات')
+    render(withLocale('ar', await ProductsPage({ searchParams: Promise.resolve({ search: 'قميص' }) })))
+    expect(screen.getByRole('heading', { level: 1, name: 'نتائج البحث عن «قميص»' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/منتج/)
+    expect(screen.getByLabelText('ترتيب حسب')).toBeInTheDocument()
+  })
+
   it('shows the 6 products of the Men collection on one page', async () => {
     await renderProducts()
     expect(screen.getByRole('heading', { level: 1, name: 'Products' })).toBeInTheDocument()

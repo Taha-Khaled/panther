@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import RegisterPage, { metadata } from '@/app/(auth)/register/page'
+import RegisterPage, { generateMetadata } from '@/app/(auth)/register/page'
 
 vi.mock('@/lib/auth/actions', () => ({ registerAction: vi.fn() }))
 
@@ -11,7 +11,7 @@ async function renderRegister(params: Record<string, string> = {}) {
 describe('register page', () => {
   it('shows the registration form and a link to log in', async () => {
     await renderRegister()
-    expect(metadata.title).toBe('Create an account')
+    expect((await generateMetadata()).title).toBe('Create an account')
     expect(screen.getByRole('heading', { name: 'Create an account' })).toBeInTheDocument()
     expect(screen.getByLabelText('Full name')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')

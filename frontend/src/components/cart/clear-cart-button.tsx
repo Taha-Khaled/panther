@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 
 interface ClearCartButtonProps {
   onConfirm: () => void
@@ -20,22 +21,23 @@ interface ClearCartButtonProps {
 
 /** "Clear cart", only after the user confirms (spec FR-014). */
 export function ClearCartButton({ onConfirm, disabled = false }: Readonly<ClearCartButtonProps>) {
+  const t = useT()
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="outline" disabled={disabled}>
-          Clear cart
+          {t.cart.clear}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Clear your cart?</AlertDialogTitle>
-          <AlertDialogDescription>This removes every item from your cart.</AlertDialogDescription>
+          <AlertDialogTitle>{t.cart.clearTitle}</AlertDialogTitle>
+          <AlertDialogDescription>{t.cart.clearBody}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep items</AlertDialogCancel>
+          <AlertDialogCancel>{t.cart.keepItems}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onConfirm}>
-            Clear cart
+            {t.cart.clear}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

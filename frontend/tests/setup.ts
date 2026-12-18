@@ -16,7 +16,12 @@ afterEach(() => {
   resetCallCounts()
   resetShoppingState()
   resetAdminState()
-  if (typeof document !== 'undefined') cleanup()
+  if (typeof document !== 'undefined') {
+    cleanup()
+    // renderWithI18n sets the document's language and direction.
+    document.documentElement.removeAttribute('lang')
+    document.documentElement.removeAttribute('dir')
+  }
 })
 
 afterAll(() => server.close())

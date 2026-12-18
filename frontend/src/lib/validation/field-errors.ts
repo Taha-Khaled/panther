@@ -12,11 +12,18 @@ export function zodFieldErrors<Field extends string>(error: z.ZodError): FieldEr
   return errors as FieldErrors<Field>
 }
 
-/** The API's own field messages, for the fields this form has. */
-export function apiFieldErrors<Field extends string>(source: Record<string, string>, fields: readonly Field[]): FieldErrors<Field> {
+/**
+ * The API's own field messages, for the fields this form has. The API writes English only: for
+ * another language pass `replacement`, a translated message shown on each of those fields instead.
+ */
+export function apiFieldErrors<Field extends string>(
+  source: Record<string, string>,
+  fields: readonly Field[],
+  replacement?: string,
+): FieldErrors<Field> {
   const errors: FieldErrors<Field> = {}
   for (const field of fields) {
-    if (source[field]) errors[field] = source[field]
+    if (source[field]) errors[field] = replacement ?? source[field]
   }
   return errors
 }

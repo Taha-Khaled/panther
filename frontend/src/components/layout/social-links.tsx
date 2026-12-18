@@ -1,4 +1,7 @@
+'use client'
+
 import type { ReactNode } from 'react'
+import { useI18n } from '@/i18n/client'
 import { SOCIAL_LINKS } from '@/lib/site'
 
 /** Brand glyphs (simple-icons paths, 24×24); lucide no longer ships brand icons. */
@@ -27,16 +30,17 @@ function BrandIcon({ path }: Readonly<{ path: string }>): ReactNode {
 
 /** Icon links to the store's social media pages; each opens in a new tab. */
 export function SocialLinks() {
+  const { t, format } = useI18n()
   const networks = Object.keys(SOCIAL_LINKS) as (keyof typeof SOCIAL_LINKS)[]
   return (
-    <ul aria-label="Social media" className="flex items-center gap-3">
+    <ul aria-label={t.footer.social} className="flex items-center gap-3">
       {networks.map((network) => (
         <li key={network}>
           <a
             href={SOCIAL_LINKS[network]}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`${LABELS[network]} (opens in a new tab)`}
+            aria-label={format(t.footer.opensInNewTab, { name: LABELS[network] })}
             className="flex size-9 items-center justify-center rounded-full border text-foreground transition-colors hover:bg-foreground hover:text-background"
           >
             <BrandIcon path={ICON_PATHS[network]} />

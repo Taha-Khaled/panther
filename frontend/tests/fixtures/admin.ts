@@ -78,6 +78,7 @@ export function adminProduct(overrides: Partial<AdminProductDetails> = {}): Admi
     slug: 'classic-cotton-t-shirt',
     description: 'Soft cotton tee.',
     price: 350,
+    compareAtPrice: null,
     category: { id: 4, name: 'T-Shirts', parentName: 'Men' },
     isActive: true,
     isFeatured: true,

@@ -5,16 +5,13 @@ import { redirect, unstable_rethrow } from 'next/navigation'
 import { login, logout, register } from '@/lib/api/auth'
 import { mergeCart } from '@/lib/api/cart'
 import { getProduct } from '@/lib/api/catalog'
+import type { I18n } from '@/i18n/format'
+import { getI18n } from '@/i18n/server'
 import { friendlyMessage } from '@/lib/api/error-messages'
 import { isApiError } from '@/lib/api/errors'
 import type { AuthResponse, MergeAdjustment, ProductDetails } from '@/lib/api/types'
 import { type GuestLine, guestLinesSchema } from '@/lib/cart/guest-lines'
-import {
-  type LoginField,
-  loginSchema,
-  type RegisterField,
-  registerSchema,
-} from '@/lib/validation/auth-schemas'
+import { authSchemas, type LoginField, type RegisterField } from '@/lib/validation/auth-schemas'
 import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
 import { clearSession, SESSION_COOKIES, writeSession } from './cookies'
 import { mergeCookie, type MergeNotice, type MergeOutcome } from './merge-cookie'
@@ -106,18 +103,24 @@ async function startSession(auth: AuthResponse, input: unknown): Promise<never> 
   redirect(safeReturnUrl(readReturnUrl(input), landingPage(auth.user.role)))
 }
 
-function toFailure<Field extends string>(error: unknown, fields: readonly Field[]): ActionFailure<Field> {
+/** The API's own field messages are English: in another language a translated one replaces them. */
+function fieldMessageReplacement(i18n: I18n): string | undefined {
+  return i18n.locale === 'en' ? undefined : i18n.t.validation.invalidField
+}
+
+function toFailure<Field extends string>(error: unknown, fields: readonly Field[], i18n: I18n): ActionFailure<Field> {
   if (!isApiError(error)) throw error
-  if (error.code === 'invalidCredentials') return { ok: false, formError: friendlyMessage(error.code) }
+  const message = friendlyMessage(error.code, i18n.t.errors)
+  if (error.code === 'invalidCredentials') return { ok: false, formError: message }
   if (error.code === 'phoneAlreadyExists') {
-    return { ok: false, fieldErrors: { phone: friendlyMessage(error.code) } as FieldErrors<Field> }
+    return { ok: false, fieldErrors: { phone: message } as FieldErrors<Field> }
   }
   if (error.code === 'emailAlreadyExists') {
-    return { ok: false, fieldErrors: { email: friendlyMessage(error.code) } as FieldErrors<Field> }
+    return { ok: false, fieldErrors: { email: message } as FieldErrors<Field> }
   }
-  const fieldErrors = apiFieldErrors(error.fieldErrors, fields)
+  const fieldErrors = apiFieldErrors(error.fieldErrors, fields, fieldMessageReplacement(i18n))
   if (error.code === 'validationFailed' && Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
-  return { ok: false, formError: friendlyMessage(error.code) }
+  return { ok: false, formError: message }
 }
 
 const LOGIN_FIELDS: readonly LoginField[] = ['phone', 'password']
@@ -125,28 +128,30 @@ const REGISTER_FIELDS: readonly RegisterField[] = ['fullName', 'phone', 'email',
 
 /** Logs in and redirects; on failure returns messages for the form (never which part was wrong). */
 export async function loginAction(input: unknown): Promise<ActionFailure<LoginField>> {
-  const parsed = loginSchema.safeParse(input)
+  const i18n = await getI18n()
+  const parsed = authSchemas(i18n.t.validation).loginSchema.safeParse(input)
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors<LoginField>(parsed.error) }
 
   let auth: AuthResponse
   try {
     auth = await login(parsed.data)
   } catch (error) {
-    return toFailure(error, LOGIN_FIELDS)
+    return toFailure(error, LOGIN_FIELDS, i18n)
   }
   return startSession(auth, input)
 }
 
 /** Registers a customer, logs them in and redirects. */
 export async function registerAction(input: unknown): Promise<ActionFailure<RegisterField>> {
-  const parsed = registerSchema.safeParse(input)
+  const i18n = await getI18n()
+  const parsed = authSchemas(i18n.t.validation).registerSchema.safeParse(input)
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors<RegisterField>(parsed.error) }
 
   let auth: AuthResponse
   try {
     auth = await register(parsed.data)
   } catch (error) {
-    return toFailure(error, REGISTER_FIELDS)
+    return toFailure(error, REGISTER_FIELDS, i18n)
   }
   return startSession(auth, input)
 }

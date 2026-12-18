@@ -2,15 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { useId, useOptimistic, useTransition } from 'react'
+import { useT } from '@/i18n/client'
 import type { ProductSort } from '@/lib/api/types'
 import { PRODUCT_SORTS, productsHref, type ProductListQuery, updateQuery } from '@/lib/catalog/product-query'
-
-const SORT_LABELS: Record<ProductSort, string> = {
-  newest: 'Newest',
-  priceAsc: 'Price: low to high',
-  priceDesc: 'Price: high to low',
-  nameAsc: 'Name: A to Z',
-}
 
 function isProductSort(value: string): value is ProductSort {
   return (PRODUCT_SORTS as readonly string[]).includes(value)
@@ -23,13 +17,14 @@ function isProductSort(value: string): value is ProductSort {
 export function SortSelect({ query }: Readonly<{ query: ProductListQuery }>) {
   const router = useRouter()
   const id = useId()
+  const t = useT()
   const [, startTransition] = useTransition()
   const [sort, setOptimisticSort] = useOptimistic(query.sort)
 
   return (
     <div className="flex items-center gap-2 text-sm">
       <label htmlFor={id} className="text-muted-foreground">
-        Sort by
+        {t.catalog.sortBy}
       </label>
       <select
         id={id}
@@ -46,7 +41,7 @@ export function SortSelect({ query }: Readonly<{ query: ProductListQuery }>) {
       >
         {PRODUCT_SORTS.map((option) => (
           <option key={option} value={option}>
-            {SORT_LABELS[option]}
+            {t.catalog.sort[option]}
           </option>
         ))}
       </select>

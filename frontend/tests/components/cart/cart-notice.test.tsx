@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { CartNotice, parseCartNotice } from '@/components/cart/cart-notice'
+import { CartNotice } from '@/components/cart/cart-notice'
+import { parseCartNotice } from '@/lib/cart/cart-notice'
 
 describe('parseCartNotice', () => {
   it('accepts the two notices', () => {

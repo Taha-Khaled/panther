@@ -4,7 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { addCartItem, clearCart, removeCartItem, updateCartItem } from '@/lib/api/cart'
-import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
+import type { I18n } from '@/i18n/format'
+import { getI18n } from '@/i18n/server'
+import { friendlyMessage } from '@/lib/api/error-messages'
 import { isApiError } from '@/lib/api/errors'
 import { safeReturnUrl } from '@/lib/auth/return-url'
 import { MAX_PER_VARIANT } from './guest-lines'
@@ -25,7 +27,11 @@ const removeSchema = z.object({ itemId: id })
 
 const CART_PATH = '/cart'
 const OK: ActionResult = { ok: true }
-const INVALID: ActionResult = { ok: false, message: GENERIC_ERROR_MESSAGE }
+
+/** Bad input from the browser: the generic message in the visitor's language. */
+async function invalid(): Promise<ActionResult> {
+  return { ok: false, message: (await getI18n()).t.errors.generic }
+}
 
 function refreshLayout(): void {
   revalidatePath('/', 'layout')
@@ -37,22 +43,23 @@ function sessionEnded(path: string): never {
 }
 
 /** `maxQuantity` is the total the cart may hold for the variant (research R9, analysis A1). */
-function stockMessage(details: unknown): string {
+function stockMessage(details: unknown, i18n: I18n): string {
   const max = (details as { maxQuantity?: unknown } | undefined)?.maxQuantity
-  if (typeof max !== 'number') return friendlyMessage('insufficientStock')
-  return max > 0 ? `Only ${max} available in total.` : 'This size is out of stock.'
+  if (typeof max !== 'number') return friendlyMessage('insufficientStock', i18n.t.errors)
+  return max > 0 ? i18n.format(i18n.t.cart.onlyAvailableTotal, { count: max }) : i18n.t.cart.sizeOutOfStock
 }
 
-function failure(error: unknown, path: string): ActionResult {
+async function failure(error: unknown, path: string): Promise<ActionResult> {
   if (!isApiError(error)) throw error
   if (error.status === 401) sessionEnded(path)
-  if (error.code === 'insufficientStock') return { ok: false, message: stockMessage(error.details) }
-  return { ok: false, message: friendlyMessage(error.code) }
+  const i18n = await getI18n()
+  if (error.code === 'insufficientStock') return { ok: false, message: stockMessage(error.details, i18n) }
+  return { ok: false, message: friendlyMessage(error.code, i18n.t.errors) }
 }
 
 export async function addToCartAction(input: unknown): Promise<ActionResult> {
   const parsed = addSchema.safeParse(input)
-  if (!parsed.success) return INVALID
+  if (!parsed.success) return invalid()
   const { variantId, quantity: amount, returnPath } = parsed.data
   try {
     await addCartItem({ variantId, quantity: amount })
@@ -65,11 +72,11 @@ export async function addToCartAction(input: unknown): Promise<ActionResult> {
 
 export async function updateCartItemAction(input: unknown): Promise<ActionResult> {
   const parsed = updateSchema.safeParse(input)
-  if (!parsed.success) return INVALID
+  if (!parsed.success) return invalid()
   try {
     await updateCartItem(parsed.data.itemId, parsed.data.quantity)
   } catch (error) {
-    const result = failure(error, CART_PATH)
+    const result = await failure(error, CART_PATH)
     // The line is gone or no longer sold: show the cart as it is now.
     if (isApiError(error) && (error.code === 'cartItemNotFound' || error.code === 'variantNotFound')) refreshLayout()
     return result
@@ -80,7 +87,7 @@ export async function updateCartItemAction(input: unknown): Promise<ActionResult
 
 export async function removeCartItemAction(input: unknown): Promise<ActionResult> {
   const parsed = removeSchema.safeParse(input)
-  if (!parsed.success) return INVALID
+  if (!parsed.success) return invalid()
   try {
     await removeCartItem(parsed.data.itemId)
   } catch (error) {

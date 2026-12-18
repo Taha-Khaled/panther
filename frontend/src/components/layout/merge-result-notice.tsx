@@ -4,6 +4,8 @@ import { X } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/client'
+import type { I18n } from '@/i18n/format'
 import { decodeMergeResult, MERGE_COOKIE, type MergeNotice, type MergeOutcome } from '@/lib/auth/merge-cookie'
 import { clearGuestCart } from '@/lib/cart/guest-cart-store'
 
@@ -28,16 +30,16 @@ function deleteMergeCookie(): void {
   document.cookie = `${MERGE_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`
 }
 
-function reasonText({ reason, quantity }: MergeNotice): string {
+function reasonText({ reason, quantity }: MergeNotice, { t, format }: I18n): string {
   switch (reason) {
     case 'outOfStock':
-      return 'out of stock'
+      return t.mergeNotice.outOfStock
     case 'quantityReduced':
-      return `quantity reduced to ${quantity}`
+      return format(t.mergeNotice.quantityReduced, { quantity })
     case 'cartFull':
-      return 'your cart is full'
+      return t.mergeNotice.cartFull
     default:
-      return 'no longer available'
+      return t.mergeNotice.unavailable
   }
 }
 
@@ -76,6 +78,8 @@ const getServerShown = (): Shown => null
 export function MergeResultNotice() {
   const pathname = usePathname()
   const shown = useSyncExternalStore(subscribe, getShown, getServerShown)
+  const i18n = useI18n()
+  const { t } = i18n
 
   useEffect(() => {
     // Shown once, on the page the customer landed on: coming back to that page later shows nothing.
@@ -92,18 +96,18 @@ export function MergeResultNotice() {
   return (
     <div role="status" className="mb-6 flex items-start gap-3 rounded-md border bg-muted px-4 py-3 text-sm">
       <div className="flex flex-1 flex-col gap-1">
-        <p className="font-medium">Some items from your cart changed:</p>
-        <ul className="list-disc pl-5">
+        <p className="font-medium">{t.mergeNotice.title}</p>
+        <ul className="list-disc ps-5">
           {adjustments.map((adjustment, index) => (
             // Entries have no id of their own; the list never changes while it is shown.
             <li key={index}>
-              {adjustment.name ?? 'An item'} — {reasonText(adjustment)}
+              {adjustment.name ?? t.common.anItem} — {reasonText(adjustment, i18n)}
             </li>
           ))}
         </ul>
-        {more > 0 && <p>and {more} more {more === 1 ? 'item' : 'items'}</p>}
+        {more > 0 && <p>{i18n.plural(t.mergeNotice.more, more)}</p>}
       </div>
-      <Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => showNotice(null)}>
+      <Button variant="ghost" size="icon-sm" aria-label={t.common.dismiss} onClick={() => showNotice(null)}>
         <X aria-hidden="true" />
       </Button>
     </div>

@@ -23,6 +23,7 @@ public class ProductDetailsTests(StoreApiFactory factory) : IClassFixture<StoreA
         string Slug,
         string Description,
         decimal Price,
+        decimal? CompareAtPrice,
         Category Category,
         List<Color> Colors,
         List<Size> Sizes,

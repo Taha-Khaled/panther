@@ -5,6 +5,8 @@ import { FilterDrawer } from '@/components/catalog/filter-drawer'
 import { Pagination } from '@/components/catalog/pagination'
 import { ProductGrid } from '@/components/catalog/product-grid'
 import { SortSelect } from '@/components/catalog/sort-select'
+import type { I18n } from '@/i18n/format'
+import { getI18n } from '@/i18n/server'
 import { getFilterOptions, getProducts } from '@/lib/api/catalog'
 import { isApiError } from '@/lib/api/errors'
 import type { FilterOptions, PagedResult, ProductSummary } from '@/lib/api/types'
@@ -16,9 +18,9 @@ import {
   updateQuery,
 } from '@/lib/catalog/product-query'
 
-export const metadata: Metadata = {
-  title: 'Products',
-  description: "Browse men's clothing by category, color, size and price.",
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return { title: t.meta.products, description: t.meta.productsDescription }
 }
 
 interface ProductsPageProps {
@@ -41,17 +43,13 @@ async function loadListing(query: ProductListQuery): Promise<Listing> {
   }
 }
 
-function resultCount(total: number): string {
-  return total === 1 ? '1 product' : `${total} products`
-}
-
-function EmptyListing({ query, totalCount }: Readonly<{ query: ProductListQuery; totalCount: number }>) {
+function EmptyListing({ query, totalCount, i18n }: Readonly<{ query: ProductListQuery; totalCount: number; i18n: I18n }>) {
   if (totalCount > 0) {
     return (
       <EmptyResults
-        message="This page is past the end of the results."
+        message={i18n.t.catalog.pastEnd}
         actionHref={productsHref(updateQuery(query, { page: 1 }))}
-        actionLabel="Back to page 1"
+        actionLabel={i18n.t.common.backToFirstPage}
       />
     )
   }
@@ -60,15 +58,18 @@ function EmptyListing({ query, totalCount }: Readonly<{ query: ProductListQuery;
 
 export default async function ProductsPage({ searchParams }: Readonly<ProductsPageProps>) {
   const query = parseProductQuery(await searchParams)
-  const { products, filters } = await loadListing(query)
+  const [{ products, filters }, i18n] = await Promise.all([loadListing(query), getI18n()])
+  const { t, format, plural } = i18n
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{query.search ? `Results for “${query.search}”` : 'Products'}</h1>
+          <h1 className="text-2xl font-semibold">
+            {query.search ? format(t.catalog.resultsFor, { search: query.search }) : t.catalog.heading}
+          </h1>
           <p className="text-sm text-muted-foreground" role="status">
-            {resultCount(products.totalCount)}
+            {plural(t.catalog.count, products.totalCount)}
           </p>
         </div>
         <SortSelect query={query} />
@@ -83,7 +84,7 @@ export default async function ProductsPage({ searchParams }: Readonly<ProductsPa
               <Pagination query={query} totalPages={products.totalPages} />
             </>
           ) : (
-            <EmptyListing query={query} totalCount={products.totalCount} />
+            <EmptyListing query={query} totalCount={products.totalCount} i18n={i18n} />
           )}
         </div>
       </div>

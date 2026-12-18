@@ -7,6 +7,7 @@ public sealed record AdminProductDetailsResponse(
     string Slug,
     string Description,
     decimal Price,
+    decimal? CompareAtPrice,
     AdminProductCategoryResponse Category,
     bool IsActive,
     bool IsFeatured,

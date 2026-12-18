@@ -13,6 +13,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/client'
+import { interpolateNodes } from '@/i18n/format'
 import { cancelOrderAction } from '@/lib/orders/actions'
 
 interface CancelOrderButtonProps {
@@ -30,6 +32,7 @@ interface CancelOrderButtonProps {
 export function CancelOrderButton({ orderId, orderNumber, canCancel }: Readonly<CancelOrderButtonProps>) {
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<string | null>(null)
+  const { t } = useI18n()
 
   const cancel = () => {
     setMessage(null)
@@ -45,18 +48,18 @@ export function CancelOrderButton({ orderId, orderNumber, canCancel }: Readonly<
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" disabled={pending}>
-              {pending ? 'Cancelling…' : 'Cancel order'}
+              {pending ? t.orders.cancelling : t.orders.cancel}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Cancel order {orderNumber}?</AlertDialogTitle>
-              <AlertDialogDescription>This can&apos;t be undone.</AlertDialogDescription>
+              <AlertDialogTitle>{interpolateNodes(t.orders.cancelTitle, { number: <bdi>{orderNumber}</bdi> })}</AlertDialogTitle>
+              <AlertDialogDescription>{t.orders.cancelBody}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep order</AlertDialogCancel>
+              <AlertDialogCancel>{t.orders.keep}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" onClick={cancel}>
-                Cancel order
+                {t.orders.cancel}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

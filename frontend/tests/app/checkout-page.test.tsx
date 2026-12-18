@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CheckoutPage, { metadata } from '@/app/checkout/page'
+import CheckoutPage, { generateMetadata } from '@/app/checkout/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { cartItem, RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../fixtures/cart'
@@ -51,7 +51,7 @@ describe('checkout page', () => {
     writeSession(jar, authResponse(customerUser))
     setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
     render(await CheckoutPage())
-    expect(metadata.title).toBe('Checkout')
+    expect((await generateMetadata()).title).toBe('Checkout')
     expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument()
     expect(screen.getByText('Basic Ribbed Top')).toBeInTheDocument()
     expect(screen.getByText('Quantity: 2')).toBeInTheDocument()

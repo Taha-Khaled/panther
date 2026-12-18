@@ -4,9 +4,10 @@ import { Minus, Plus, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/client'
+import type { I18n } from '@/i18n/format'
 import type { CartLineStatus } from '@/lib/api/types'
 import type { CartLineView } from '@/lib/cart/cart-view'
-import { formatMoney } from '@/lib/format/money'
 import { imageAlt, isPlaceholder } from '@/lib/images'
 
 export interface CartLineProps {
@@ -18,16 +19,14 @@ export interface CartLineProps {
   pending?: boolean
 }
 
-const UNAVAILABLE_NAME = 'Unavailable item'
-
-function statusMessage(status: CartLineStatus, maxQuantity: number): string | null {
+function statusMessage(status: CartLineStatus, maxQuantity: number, { t, format }: I18n): string | null {
   switch (status) {
     case 'quantityReduced':
-      return `Only ${maxQuantity} left — lower the quantity.`
+      return format(t.cart.onlyLeft, { count: maxQuantity })
     case 'outOfStock':
-      return 'This item is out of stock.'
+      return t.cart.outOfStock
     case 'unavailable':
-      return 'This item is no longer available.'
+      return t.cart.unavailable
     default:
       return null
   }
@@ -53,12 +52,13 @@ function QuantityStepper({ line, name, onChange, pending }: Readonly<{
   onChange: (quantity: number) => void
   pending: boolean
 }>) {
+  const { t, format } = useI18n()
   return (
-    <div className="flex items-center gap-2" role="group" aria-label={`Quantity of ${name}`}>
+    <div className="flex items-center gap-2" role="group" aria-label={format(t.cart.quantityOf, { name })}>
       <Button
         variant="outline"
         size="icon"
-        aria-label={`Decrease quantity of ${name}`}
+        aria-label={format(t.cart.decreaseOf, { name })}
         disabled={pending || line.quantity <= 1}
         onClick={() => onChange(line.quantity - 1)}
       >
@@ -70,7 +70,7 @@ function QuantityStepper({ line, name, onChange, pending }: Readonly<{
       <Button
         variant="outline"
         size="icon"
-        aria-label={`Increase quantity of ${name}`}
+        aria-label={format(t.cart.increaseOf, { name })}
         // A reduced line sits above its maximum: it can only go down (tasks.md T010).
         disabled={pending || line.quantity >= line.maxQuantity}
         onClick={() => onChange(line.quantity + 1)}
@@ -83,8 +83,10 @@ function QuantityStepper({ line, name, onChange, pending }: Readonly<{
 
 /** One cart line, shared by the guest and customer carts (research R3). */
 export function CartLine({ line, onQuantityChange, onRemove, pending = false }: Readonly<CartLineProps>) {
-  const name = line.productName ?? UNAVAILABLE_NAME
-  const message = statusMessage(line.status, line.maxQuantity)
+  const i18n = useI18n()
+  const { t, format, money } = i18n
+  const name = line.productName ?? t.cart.unavailableItem
+  const message = statusMessage(line.status, line.maxQuantity, i18n)
   const details = [line.colorName, line.sizeName].filter(Boolean).join(' / ')
 
   return (
@@ -105,9 +107,9 @@ export function CartLine({ line, onQuantityChange, onRemove, pending = false }: 
           <div className="flex min-w-0 flex-col gap-0.5">
             <ProductName line={line} name={name} />
             {details && <span className="text-sm text-muted-foreground">{details}</span>}
-            {line.unitPrice !== null && <span className="text-sm">{formatMoney(line.unitPrice)}</span>}
+            {line.unitPrice !== null && <span className="text-sm">{money(line.unitPrice)}</span>}
           </div>
-          {line.lineTotal !== null && <span className="font-semibold tabular-nums">{formatMoney(line.lineTotal)}</span>}
+          {line.lineTotal !== null && <span className="font-semibold tabular-nums">{money(line.lineTotal)}</span>}
         </div>
 
         {message && <p className="text-sm text-destructive">{message}</p>}
@@ -116,11 +118,11 @@ export function CartLine({ line, onQuantityChange, onRemove, pending = false }: 
           {onQuantityChange && canChangeQuantity(line.status) && (
             <QuantityStepper line={line} name={name} onChange={onQuantityChange} pending={pending} />
           )}
-          {!onQuantityChange && <span className="text-sm text-muted-foreground">Quantity: {line.quantity}</span>}
+          {!onQuantityChange && <span className="text-sm text-muted-foreground">{format(t.cart.quantity, { count: line.quantity })}</span>}
           {onRemove && (
-            <Button variant="ghost" size="sm" disabled={pending} onClick={onRemove} aria-label={`Remove ${name}`}>
+            <Button variant="ghost" size="sm" disabled={pending} onClick={onRemove} aria-label={format(t.cart.removeItem, { name })}>
               <Trash2 aria-hidden="true" />
-              Remove
+              {t.cart.remove}
             </Button>
           )}
         </div>

@@ -13,6 +13,7 @@ function listItem(overrides: Partial<AdminProductListItem> = {}): AdminProductLi
     slug: 'classic-cotton-t-shirt',
     category: { id: 4, name: 'T-Shirts' },
     price: 350,
+    compareAtPrice: null,
     isActive: true,
     isFeatured: true,
     variantCount: 2,
@@ -24,6 +25,14 @@ function listItem(overrides: Partial<AdminProductListItem> = {}): AdminProductLi
 }
 
 describe('ProductTable', () => {
+  it('shows the price before discount struck through next to the price', () => {
+    render(<ProductTable products={[listItem({ price: 300, compareAtPrice: 400 })]} />)
+    const row = within(screen.getByRole('table', { name: 'Products' })).getAllByRole('row')[1]
+    expect(within(row).getByText('Original price').closest('s')).toHaveTextContent(/EGP.400\.00/)
+    expect(row).toHaveTextContent(/Sale price EGP.300\.00/)
+    expect(row).toHaveTextContent('-25%')
+  })
+
   it('shows every column, the name linking to the edit page', () => {
     render(<ProductTable products={[listItem()]} />)
     const row = within(screen.getByRole('table', { name: 'Products' })).getAllByRole('row')[1]

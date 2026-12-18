@@ -29,7 +29,10 @@ interface ProductFormProps {
   product?: { id: number; values: ProductFormValues }
 }
 
-const EMPTY: Partial<ProductFormValues> = { name: '', slug: '', description: '', isFeatured: false }
+const EMPTY: Partial<ProductFormValues> = { name: '', slug: '', description: '', compareAtPrice: null, isFeatured: false }
+
+/** An empty "price before discount" means no discount. */
+const optionalAmount = (value: unknown) => (value === '' || value === null || value === undefined ? null : Number(value))
 
 function SlugHint({ editing, name, slug }: Readonly<{ editing: boolean; name: string; slug: string }>) {
   if (slug.trim() !== '') return null
@@ -118,16 +121,31 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
           </p>
         )}
       </div>
-      <FormField
-        id="product-price"
-        label="Price (EGP)"
-        type="number"
-        inputMode="decimal"
-        step="0.01"
-        min="0.01"
-        error={errors.price?.message}
-        {...register('price', { valueAsNumber: true })}
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          id="product-price"
+          label="Price (EGP)"
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0.01"
+          error={errors.price?.message}
+          {...register('price', { valueAsNumber: true })}
+        />
+        <div className="flex flex-col gap-1.5">
+          <FormField
+            id="product-compare-at-price"
+            label="Price before discount (EGP)"
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0.01"
+            error={errors.compareAtPrice?.message}
+            {...register('compareAtPrice', { setValueAs: optionalAmount })}
+          />
+          <p className="text-sm text-muted-foreground">Optional: shown struck through in the store as the old price.</p>
+        </div>
+      </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="product-category">Category</Label>
         <NativeSelect

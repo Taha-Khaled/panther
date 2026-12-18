@@ -128,6 +128,7 @@ function toListItem(product: AdminProductDetails): AdminProductListItem {
     slug: product.slug,
     category: { id: product.category.id, name: product.category.name },
     price: product.price,
+    compareAtPrice: product.compareAtPrice,
     isActive: product.isActive,
     isFeatured: product.isFeatured,
     variantCount: product.variants.length,
@@ -201,12 +202,16 @@ interface SaveBody {
   slug: string | null
   description: string
   price: number
+  compareAtPrice: number | null
   categoryId: number
   isFeatured: boolean
 }
 
 /** The category and slug for a save, or an error response. */
 function checkSave(body: SaveBody, currentSlug: string | null, productId: number | null) {
+  if (body.compareAtPrice !== null && body.compareAtPrice <= body.price) {
+    return { error: validation('compareAtPrice', 'Price before discount must be higher than the price.') }
+  }
   const category = state.categories.find((c) => c.id === body.categoryId)
   if (!category || category.parentId === null) return { error: validation('categoryId', 'Choose a child category.') }
   const slug = body.slug ?? currentSlug ?? slugOf(body.name)
@@ -228,6 +233,7 @@ async function createProduct(request: Request) {
     slug: checked.slug!,
     description: body.description,
     price: body.price,
+    compareAtPrice: body.compareAtPrice,
     category: checked.category!,
     isActive: false,
     isFeatured: body.isFeatured,
@@ -250,6 +256,7 @@ async function updateProduct(request: Request, id: unknown) {
     slug: checked.slug,
     description: body.description,
     price: body.price,
+    compareAtPrice: body.compareAtPrice,
     category: checked.category,
     isFeatured: body.isFeatured,
   })

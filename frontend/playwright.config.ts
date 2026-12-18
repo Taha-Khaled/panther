@@ -48,6 +48,8 @@ export default defineConfig({
   use: {
     baseURL: STORE_URL,
     trace: 'retain-on-failure',
+    // The specs read English text: the store follows Accept-Language when no language was chosen.
+    locale: 'en-US',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

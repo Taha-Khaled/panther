@@ -57,6 +57,7 @@ public sealed class AdminProductService(
                 product.Slug,
                 new AdminProductListCategoryResponse(product.Category.Id, product.Category.Name),
                 product.Price,
+                product.CompareAtPrice,
                 product.IsActive,
                 product.IsFeatured,
                 product.Variants.Count,
@@ -84,6 +85,7 @@ public sealed class AdminProductService(
                 product.Slug,
                 product.Description,
                 product.Price,
+                product.CompareAtPrice,
                 new AdminProductCategoryResponse(
                     product.Category.Id,
                     product.Category.Name,
@@ -117,6 +119,7 @@ public sealed class AdminProductService(
             header.Slug,
             header.Description,
             header.Price,
+            header.CompareAtPrice,
             header.Category,
             header.IsActive,
             header.IsFeatured,
@@ -140,7 +143,8 @@ public sealed class AdminProductService(
             details.Description!,
             details.Price,
             details.IsFeatured,
-            timeProvider.GetUtcNow().UtcDateTime);
+            timeProvider.GetUtcNow().UtcDateTime,
+            details.CompareAtPrice);
         db.Products.Add(product);
         await SaveWithSlugCheckAsync(slug, productId: 0, cancellationToken);
 
@@ -166,7 +170,14 @@ public sealed class AdminProductService(
         var slug = details.Slug is null ? product.Slug : ResolveSlug(details);
         await EnsureSlugAvailableAsync(slug, productId, cancellationToken);
 
-        product.UpdateDetails(details.CategoryId, details.Name!, slug, details.Description!, details.Price, details.IsFeatured);
+        product.UpdateDetails(
+            details.CategoryId,
+            details.Name!,
+            slug,
+            details.Description!,
+            details.Price,
+            details.IsFeatured,
+            details.CompareAtPrice);
         await SaveWithSlugCheckAsync(slug, productId, cancellationToken);
 
         logger.LogInformation("Product {ProductId} updated in category {CategoryId}", productId, product.CategoryId);
@@ -294,6 +305,7 @@ public sealed class AdminProductService(
         string Slug,
         string Description,
         decimal Price,
+        decimal? CompareAtPrice,
         AdminProductCategoryResponse Category,
         bool IsActive,
         bool IsFeatured,

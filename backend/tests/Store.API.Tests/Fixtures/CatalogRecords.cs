@@ -8,6 +8,7 @@ public sealed record ProductItem(
     string Name,
     string Slug,
     decimal Price,
+    decimal? CompareAtPrice,
     string CategoryName,
     bool IsFeatured,
     string? MainImageUrl,

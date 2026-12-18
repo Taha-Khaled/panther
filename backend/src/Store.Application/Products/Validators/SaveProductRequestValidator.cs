@@ -14,6 +14,7 @@ public sealed class SaveProductRequestValidator : AbstractValidator<SaveProductR
     public const int MaxNameLength = 200;
     public const int MaxDescriptionLength = 2000;
     public const decimal MaxPrice = 1_000_000m;
+    public const string CompareAtPriceNotHigherMessage = "Price before discount must be higher than the price.";
 
     public SaveProductRequestValidator()
     {
@@ -33,6 +34,13 @@ public sealed class SaveProductRequestValidator : AbstractValidator<SaveProductR
             .GreaterThan(0)
             .LessThanOrEqualTo(MaxPrice)
             .PrecisionScale(9, 2, ignoreTrailingZeros: true);
+
+        RuleFor(request => request.CompareAtPrice)
+            .GreaterThan(request => request.Price)
+            .WithMessage(CompareAtPriceNotHigherMessage)
+            .LessThanOrEqualTo(MaxPrice)
+            .PrecisionScale(9, 2, ignoreTrailingZeros: true)
+            .When(request => request.CompareAtPrice is not null);
 
         RuleFor(request => request.CategoryId)
             .GreaterThan(0);
