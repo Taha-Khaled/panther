@@ -65,6 +65,7 @@ public sealed class AdminOrderService(
                 order.Status,
                 order.User.FullName,
                 order.User.Email,
+                order.User.Phone,
                 order.Items.Count,
                 order.Total,
                 order.CreatedAt))
@@ -180,7 +181,9 @@ public sealed class AdminOrderService(
         {
             var term = query.Search.ToLowerInvariant();
             orders = orders.Where(order =>
-                order.OrderNumber.ToLower().Contains(term) || order.User.Email.ToLower().Contains(term));
+                order.OrderNumber.ToLower().Contains(term)
+                || (order.User.Email != null && order.User.Email.ToLower().Contains(term))
+                || order.User.Phone.Contains(term));
         }
 
         if (query.From is { } from)

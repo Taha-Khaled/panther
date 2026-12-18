@@ -115,7 +115,7 @@ test('invalid shipping details are shown on their fields and nothing is sent (US
   await page.getByLabel('City').fill('')
   await placeOrder(page).click()
 
-  await expect(page.getByLabel('Phone')).toHaveAccessibleDescription('Use digits only, with an optional leading +.')
+  await expect(page.getByLabel('Phone')).toHaveAccessibleDescription('Phone must contain digits 0-9 only, with an optional leading +.')
   await expect(page.getByLabel('City')).toHaveAccessibleDescription('City is required.')
   await expect(page).toHaveURL('/checkout')
   expect(await orderCount(credentials)).toBe(0)

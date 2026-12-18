@@ -6,15 +6,15 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { registerAction } from '@/lib/auth/actions'
 import { readGuestCart } from '@/lib/cart/guest-cart-store'
-import { type RegisterField, type RegisterInput, registerSchema } from '@/lib/validation/auth-schemas'
+import { type RegisterField, type RegisterFormValues, type RegisterInput, registerSchema } from '@/lib/validation/auth-schemas'
 import { applyActionFailure, FormError } from './action-failure'
 import { FormField } from './form-field'
 
-const FIELDS: readonly RegisterField[] = ['fullName', 'email', 'phone', 'password']
+const FIELDS: readonly RegisterField[] = ['fullName', 'phone', 'email', 'password']
 
 /**
  * Checked in the browser with the API's rules, then sent to the register Server Action.
- * Server errors (e.g. an existing email) land on their fields; the other values stay as typed.
+ * Server errors (e.g. an existing phone number) land on their fields; the other values stay as typed.
  */
 export function RegisterForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
   const [formError, setFormError] = useState<string | null>(null)
@@ -24,9 +24,9 @@ export function RegisterForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<RegisterInput>({
+  } = useForm<RegisterFormValues, unknown, RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { fullName: '', email: '', phone: '', password: '' },
+    defaultValues: { fullName: '', phone: '', email: '', password: '' },
   })
 
   const onSubmit = handleSubmit((values) => {
@@ -42,8 +42,23 @@ export function RegisterForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={formError} />
       <FormField id="register-name" label="Full name" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
-      <FormField id="register-email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
-      <FormField id="register-phone" label="Phone" type="tel" autoComplete="tel" error={errors.phone?.message} {...register('phone')} />
+      <FormField
+        id="register-phone"
+        label="Phone"
+        type="tel"
+        autoComplete="tel"
+        inputMode="tel"
+        error={errors.phone?.message}
+        {...register('phone')}
+      />
+      <FormField
+        id="register-email"
+        label="Email (optional)"
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...register('email')}
+      />
       <FormField
         id="register-password"
         label="Password"

@@ -13,8 +13,8 @@ using Store.Domain.Enums;
 namespace Store.Application.Auth.Services;
 
 /// <summary>
-/// Registration, login and the current user (FR-010–FR-016, FR-021). Logs user ids and outcomes
-/// only — never emails, names, passwords or tokens (FR-004).
+/// Registration, login (by phone number) and the current user (FR-010–FR-016, FR-021). Logs user
+/// ids and outcomes only — never phones, emails, names, passwords or tokens (FR-004).
 /// </summary>
 public sealed class AuthService(
     IAppDbContext db,
@@ -29,11 +29,7 @@ public sealed class AuthService(
     {
         var registration = Normalize(request);
         await registerValidator.ValidateOrThrowAsync(registration, cancellationToken);
-
-        if (await EmailExistsAsync(registration.Email, cancellationToken))
-        {
-            throw EmailAlreadyExists();
-        }
+        await ThrowIfTakenAsync(registration, cancellationToken);
 
         var user = new User(
             registration.FullName,
@@ -50,39 +46,37 @@ public sealed class AuthService(
         }
         catch (DbUpdateException)
         {
-            // Another registration with the same email won the race; the unique index stopped it (research R5).
-            if (!await EmailExistsAsync(registration.Email, cancellationToken))
-            {
-                throw;
-            }
-
-            throw EmailAlreadyExists();
+            // Another registration with the same phone or email won the race; a unique index stopped it (research R5).
+            await ThrowIfTakenAsync(registration, cancellationToken);
+            throw;
         }
 
         logger.LogInformation("Customer {UserId} registered", user.Id);
-        return await IssueTokensAsync(user.Id, user.FullName, user.Email, user.Role, cancellationToken);
+        return await IssueTokensAsync(new AuthUser(user.Id, user.FullName, user.Email, user.Phone, user.Role), cancellationToken);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
-        var login = new LoginRequest(NormalizeEmail(request.Email), request.Password ?? string.Empty);
+        var login = new LoginRequest(NormalizePhone(request.Phone), request.Password ?? string.Empty);
         await loginValidator.ValidateOrThrowAsync(login, cancellationToken);
 
         var account = await db.Users
             .AsNoTracking()
-            .Where(user => user.Email == login.Email)
-            .Select(user => new Account(user.Id, user.FullName, user.Email, user.PasswordHash, user.Role))
+            .Where(user => user.Phone == login.Phone)
+            .Select(user => new Account(user.Id, user.FullName, user.Email, user.Phone, user.PasswordHash, user.Role))
             .SingleOrDefaultAsync(cancellationToken);
 
-        // An unknown email still runs a full hash check, so both failures look and take the same (FR-015).
+        // An unknown phone still runs a full hash check, so both failures look and take the same (FR-015).
         if (!passwordHasher.Verify(account?.PasswordHash ?? string.Empty, login.Password) || account is null)
         {
             logger.LogInformation("Login failed for user {UserId}", account?.Id);
-            throw new UnauthorizedException(ErrorCodes.InvalidCredentials, "Invalid email or password.");
+            throw new UnauthorizedException(ErrorCodes.InvalidCredentials, "Invalid phone number or password.");
         }
 
         logger.LogInformation("User {UserId} logged in", account.Id);
-        return await IssueTokensAsync(account.Id, account.FullName, account.Email, account.Role, cancellationToken);
+        return await IssueTokensAsync(
+            new AuthUser(account.Id, account.FullName, account.Email, account.Phone, account.Role),
+            cancellationToken);
     }
 
     public async Task<UserResponse> GetCurrentUserAsync(int userId, CancellationToken cancellationToken = default)
@@ -90,43 +84,51 @@ public sealed class AuthService(
         var user = await db.Users
             .AsNoTracking()
             .Where(candidate => candidate.Id == userId)
-            .Select(candidate => new { candidate.Id, candidate.FullName, candidate.Email, candidate.Role })
+            .Select(candidate => new { candidate.Id, candidate.FullName, candidate.Email, candidate.Phone, candidate.Role })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new UnauthorizedException(ErrorCodes.Unauthorized, "Authentication is required.");
 
-        return new UserResponse(user.Id, user.FullName, user.Email, user.Role.ToString());
+        return new UserResponse(user.Id, user.FullName, user.Email, user.Phone, user.Role.ToString());
     }
 
     /// <summary>Access token + a new refresh token row for this login/device (FR-021).</summary>
-    private async Task<AuthResponse> IssueTokensAsync(
-        int userId,
-        string fullName,
-        string email,
-        Role role,
-        CancellationToken cancellationToken)
+    private async Task<AuthResponse> IssueTokensAsync(AuthUser user, CancellationToken cancellationToken)
     {
         var refreshToken = tokenService.CreateRefreshToken();
 
-        db.RefreshTokens.Add(new RefreshToken(userId, refreshToken.Hash, refreshToken.CreatedAt, refreshToken.ExpiresAt));
+        db.RefreshTokens.Add(new RefreshToken(user.Id, refreshToken.Hash, refreshToken.CreatedAt, refreshToken.ExpiresAt));
         await db.SaveChangesAsync(cancellationToken);
 
-        return AuthResponses.Create(tokenService, userId, fullName, email, role, refreshToken);
+        return AuthResponses.Create(tokenService, user, refreshToken);
     }
 
-    private Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
-        db.Users.AsNoTracking().AnyAsync(user => user.Email == email, cancellationToken);
+    /// <summary>409 when the phone (checked first) or the optional email already belongs to an account.</summary>
+    private async Task ThrowIfTakenAsync(RegisterRequest registration, CancellationToken cancellationToken)
+    {
+        if (await db.Users.AsNoTracking().AnyAsync(user => user.Phone == registration.Phone, cancellationToken))
+        {
+            throw new ConflictException(ErrorCodes.PhoneAlreadyExists, "An account with this phone number already exists.");
+        }
+
+        if (registration.Email is not null
+            && await db.Users.AsNoTracking().AnyAsync(user => user.Email == registration.Email, cancellationToken))
+        {
+            throw new ConflictException(ErrorCodes.EmailAlreadyExists, "An account with this email already exists.");
+        }
+    }
 
     private static RegisterRequest Normalize(RegisterRequest request) =>
         new(
             request.FullName?.Trim() ?? string.Empty,
+            NormalizePhone(request.Phone),
             NormalizeEmail(request.Email),
-            request.Phone?.Trim() ?? string.Empty,
             request.Password ?? string.Empty);
 
-    private static string NormalizeEmail(string? email) => email?.Trim().ToLowerInvariant() ?? string.Empty;
+    private static string NormalizePhone(string? phone) => phone?.Trim() ?? string.Empty;
 
-    private static ConflictException EmailAlreadyExists() =>
-        new(ErrorCodes.EmailAlreadyExists, "An account with this email already exists.");
+    /// <summary>Trimmed and lowercased; null when absent or blank (email is optional).</summary>
+    private static string? NormalizeEmail(string? email) =>
+        string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
 
-    private sealed record Account(int Id, string FullName, string Email, string PasswordHash, Role Role);
+    private sealed record Account(int Id, string FullName, string? Email, string Phone, string PasswordHash, Role Role);
 }

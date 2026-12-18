@@ -27,6 +27,16 @@ beforeEach(() => {
 })
 
 describe('admin order details page (US5)', () => {
+  it('shows only the phone for a customer who has no email', async () => {
+    setAdminOrders([adminOrder({ customer: { id: 3, fullName: 'Phone Only', email: null, phone: '+201000000003' } })])
+    render(await page('8'))
+    const customer = screen.getByRole('region', { name: 'Customer' })
+    expect(within(customer).getAllByRole('paragraph', { hidden: true }).map((p) => p.textContent)).toEqual([
+      'Phone Only',
+      '+201000000003',
+    ])
+  })
+
   it('shows the customer, shipping, snapshot items, EGP totals and Cairo dates (AC 10, AC 11)', async () => {
     setAdminOrders([
       adminOrder({
@@ -48,7 +58,7 @@ describe('admin order details page (US5)', () => {
     const customer = screen.getByRole('region', { name: 'Customer' })
     expect(customer).toHaveTextContent('Demo Customer')
     expect(customer).toHaveTextContent('customer@store.local')
-    expect(customer).toHaveTextContent('+201000000000')
+    expect(customer).toHaveTextContent('01000000002')
     const shipping = screen.getByRole('region', { name: 'Shipping to' })
     expect(shipping).toHaveTextContent('+201000000002')
     expect(shipping).toHaveTextContent('12 Tahrir Street, Downtown')

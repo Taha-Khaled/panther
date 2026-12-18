@@ -4,7 +4,7 @@ namespace Store.Domain.Entities;
 
 public class User
 {
-    public User(string fullName, string email, string phone, string passwordHash, Role role, DateTime createdAt)
+    public User(string fullName, string? email, string phone, string passwordHash, Role role, DateTime createdAt)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
 
@@ -18,7 +18,7 @@ public class User
 
     public int Id { get; private set; }
     public string FullName { get; private set; }
-    public string Email { get; private set; }
+    public string? Email { get; private set; }
     public string Phone { get; private set; }
     public string PasswordHash { get; private set; }
     public Role Role { get; private set; }

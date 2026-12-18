@@ -4,7 +4,10 @@ using Store.Application.Common.Validation;
 
 namespace Store.Application.Auth.Validators;
 
-/// <summary>Registration rules (FR-013). Runs on the normalized (trimmed, lowercased email) request.</summary>
+/// <summary>
+/// Registration rules (FR-013). Runs on the normalized request: trimmed fields, lowercased email,
+/// and a blank email turned into null (email is optional; the phone identifies the account).
+/// </summary>
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
     public const int MinFullNameLength = 2;
@@ -22,16 +25,16 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
             .NotEmpty()
             .Length(MinFullNameLength, MaxFullNameLength);
 
-        RuleFor(request => request.Email)
-            .NotEmpty()
-            .MaximumLength(MaxEmailLength)
-            .EmailAddress();
-
         RuleFor(request => request.Phone)
             .NotEmpty()
             .MaximumLength(MaxPhoneLength)
             .Must(PhoneNumbers.IsValid)
             .WithMessage(PhoneNumbers.InvalidMessage);
+
+        RuleFor(request => request.Email)
+            .MaximumLength(MaxEmailLength)
+            .EmailAddress()
+            .When(request => request.Email is not null);
 
         RuleFor(request => request.Password)
             .NotEmpty()

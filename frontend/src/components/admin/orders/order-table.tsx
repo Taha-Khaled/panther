@@ -21,7 +21,8 @@ function OrderRow({ order }: Readonly<{ order: AdminOrderSummary }>) {
       <StackedCell label="Customer">
         <span className="flex flex-col">
           <span>{order.customerName}</span>
-          <span className="text-sm text-muted-foreground">{order.customerEmail}</span>
+          <span className="text-sm text-muted-foreground">{order.customerPhone}</span>
+          {order.customerEmail && <span className="text-sm text-muted-foreground">{order.customerEmail}</span>}
         </span>
       </StackedCell>
       <StackedCell label="Status">

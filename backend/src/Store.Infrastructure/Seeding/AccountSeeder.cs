@@ -24,7 +24,8 @@ public sealed class AccountSeeder(
 
         foreach (var account in AccountSeedData.Accounts)
         {
-            if (await db.Users.AnyAsync(u => u.Email == account.Email, cancellationToken))
+            // Phone is unique too: skip the seed account when a customer already registered its phone.
+            if (await db.Users.AnyAsync(u => u.Email == account.Email || u.Phone == account.Phone, cancellationToken))
             {
                 continue;
             }

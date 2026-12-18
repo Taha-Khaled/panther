@@ -66,9 +66,26 @@ describe('admin orders page (US5)', () => {
     expect(within(winter).getByRole('link', { name: 'ORD-0008' })).toHaveAttribute('href', '/admin/orders/8')
     expect(winter).toHaveTextContent('Demo Customer')
     expect(winter).toHaveTextContent('customer@store.local')
+    expect(winter).toHaveTextContent('01000000002')
     expect(winter).toHaveTextContent('Pending')
     expect(summer).toHaveTextContent('Shipped')
     expect(summer).toHaveTextContent(/EGP\s?1,250\.50/)
+  })
+
+  it('shows the phone and no email for a customer without one, and finds them by phone', async () => {
+    setAdminOrders([
+      adminOrder(),
+      adminOrder({
+        id: 10,
+        orderNumber: 'ORD-0010',
+        customer: { id: 3, fullName: 'Phone Only', email: null, phone: '+201000000003' },
+      }),
+    ])
+    render(await page({ search: '01000000003' }))
+    expect(orderNumbers()).toEqual(['ORD-0010'])
+    const customer = within(rows()[0]).getAllByRole('cell')[2]
+    expect(customer).toHaveTextContent(/^Phone Only\+201000000003$/)
+    expect(screen.getByLabelText('Search')).toHaveAttribute('placeholder', 'Order number, customer phone or email')
   })
 
   it('sends the filters with the Cairo days as the UTC range', async () => {

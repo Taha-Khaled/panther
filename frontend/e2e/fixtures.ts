@@ -5,9 +5,16 @@ export const API_ORIGIN = 'http://localhost:5103'
 
 type Role = 'customer' | 'admin'
 
-const ACCOUNTS: Record<Role, { email: string; passwordEnv: string }> = {
-  customer: { email: 'customer@store.local', passwordEnv: 'E2E_CUSTOMER_PASSWORD' },
-  admin: { email: 'admin@store.local', passwordEnv: 'E2E_ADMIN_PASSWORD' },
+/** Seeded accounts: everyone (the admin too) logs in with their phone number. */
+const ACCOUNTS: Record<Role, { phone: string; passwordEnv: string }> = {
+  customer: { phone: '01000000002', passwordEnv: 'E2E_CUSTOMER_PASSWORD' },
+  admin: { phone: '01000000001', passwordEnv: 'E2E_ADMIN_PASSWORD' },
+}
+
+/** A phone number no other e2e registration uses (phone numbers are unique per account). */
+export function uniquePhone(): string {
+  const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0')
+  return `+20${String(Date.now()).slice(-9)}${random}`
 }
 
 /**
@@ -38,20 +45,20 @@ function seededPassword(role: Role): string {
 }
 
 export interface Credentials {
-  email: string
+  phone: string
   password: string
 }
 
 /** Fills and submits the login form on the current page (keeps any returnUrl in its address). */
-export async function submitCredentials(page: Page, { email, password }: Credentials) {
-  await page.getByLabel('Email').fill(email)
+export async function submitCredentials(page: Page, { phone, password }: Credentials) {
+  await page.getByLabel('Phone').fill(phone)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
 }
 
 /** Fills and submits the login form on the current page with a seeded account. */
 export async function submitLogin(page: Page, role: Role) {
-  await submitCredentials(page, { email: ACCOUNTS[role].email, password: seededPassword(role) })
+  await submitCredentials(page, { phone: ACCOUNTS[role].phone, password: seededPassword(role) })
 }
 
 export async function loginAs(page: Page, role: Role) {
@@ -66,14 +73,11 @@ export const NEW_CUSTOMER_NAME = 'E2E Shopper'
  * tests that place or cancel orders never share a customer (specs/006-frontend-shopping FR-038).
  */
 export async function registerNewCustomer(page: Page): Promise<Credentials> {
-  const credentials = {
-    email: `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@store.test`,
-    password: 'Passw0rd-e2e',
-  }
+  const credentials = { phone: uniquePhone(), password: 'Passw0rd-e2e' }
   await page.goto('/register')
   await page.getByLabel('Full name').fill(NEW_CUSTOMER_NAME)
-  await page.getByLabel('Email').fill(credentials.email)
-  await page.getByLabel('Phone').fill('+201001234567')
+  await page.getByLabel('Phone').fill(credentials.phone)
+  await page.getByLabel('Email (optional)').fill(`e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@store.test`)
   await page.getByLabel('Password').fill(credentials.password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: NEW_CUSTOMER_NAME })).toBeVisible()
@@ -157,7 +161,7 @@ export class AdminApi {
   static async create(): Promise<AdminApi> {
     const login = await request.newContext({ baseURL: API_ORIGIN })
     const response = await login.post('/api/auth/login', {
-      data: { email: ACCOUNTS.admin.email, password: seededPassword('admin') },
+      data: { phone: ACCOUNTS.admin.phone, password: seededPassword('admin') },
     })
     expect(response.ok(), 'admin login').toBe(true)
     const { accessToken } = (await response.json()) as { accessToken: string }
@@ -350,8 +354,8 @@ export async function placeOrderAsNewCustomer(
     const registered = await api.post('/api/auth/register', {
       data: {
         fullName: NEW_CUSTOMER_NAME,
-        email: `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@store.test`,
-        phone: '+201001234567',
+        phone: uniquePhone(),
+        email: null,
         password: 'Passw0rd-e2e',
       },
     })

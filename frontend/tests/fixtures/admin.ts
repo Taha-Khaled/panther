@@ -100,7 +100,7 @@ export function adminOrder(overrides: Partial<AdminOrderDetails> = {}): AdminOrd
     status,
     createdAt: '2026-11-25T09:00:00Z',
     updatedAt: '2026-11-25T09:00:00Z',
-    customer: { id: 2, fullName: 'Demo Customer', email: 'customer@store.local', phone: '+201000000000' },
+    customer: { id: 2, fullName: 'Demo Customer', email: 'customer@store.local', phone: '01000000002' },
     shippingName: 'Demo Customer',
     shippingPhone: '+201000000002',
     city: 'Cairo',

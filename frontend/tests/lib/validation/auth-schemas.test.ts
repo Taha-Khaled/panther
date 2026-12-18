@@ -3,7 +3,7 @@ import { loginSchema, registerSchema } from '@/lib/validation/auth-schemas'
 
 const valid = { fullName: 'Nour Ali', email: 'nour@example.com', phone: '+20100123', password: 'secret123' }
 
-function registerErrors(change: Partial<Record<keyof typeof valid, string>>) {
+function registerErrors(change: Partial<Record<keyof typeof valid, string | null>>) {
   const result = registerSchema.safeParse({ ...valid, ...change })
   if (result.success) return {}
   const errors: Record<string, string> = {}
@@ -20,17 +20,26 @@ describe('registerSchema', () => {
   })
 
   it.each([
+    ['empty', ''],
+    ['blank', '   '],
+    ['null', null],
+    ['missing', undefined],
+  ])('makes an %s email null (email is optional)', (_case, email) => {
+    expect(registerSchema.parse({ ...valid, email })).toEqual({ ...valid, email: null })
+  })
+
+  it.each([
     ['fullName', 'A', 'Full name must be at least 2 characters.'],
     ['fullName', '   ', 'Full name must be at least 2 characters.'],
     ['fullName', 'x'.repeat(101), 'Full name must be at most 100 characters.'],
-    ['email', '', 'Email is required.'],
     ['email', 'not-an-email', 'Enter a valid email address.'],
     ['email', `${'a'.repeat(251)}@x.com`, 'Email must be at most 256 characters.'],
+    ['email', 'a@b', 'Enter a valid email address.'],
     ['phone', '', 'Phone is required.'],
-    ['phone', '20a', 'Use digits only, with an optional leading +.'],
-    ['phone', '++20', 'Use digits only, with an optional leading +.'],
-    ['phone', '20+1', 'Use digits only, with an optional leading +.'],
-    ['phone', '٠١٢٣', 'Use digits only, with an optional leading +.'],
+    ['phone', '20a', 'Phone must contain digits 0-9 only, with an optional leading +.'],
+    ['phone', '++20', 'Phone must contain digits 0-9 only, with an optional leading +.'],
+    ['phone', '20+1', 'Phone must contain digits 0-9 only, with an optional leading +.'],
+    ['phone', '٠١٢٣', 'Phone must contain digits 0-9 only, with an optional leading +.'],
     ['phone', '1'.repeat(21), 'Phone must be at most 20 characters.'],
     ['password', 'abc1234', 'Password must be at least 8 characters.'],
     ['password', `a1${'x'.repeat(127)}`, 'Password must be at most 128 characters.'],
@@ -44,6 +53,7 @@ describe('registerSchema', () => {
     ['2 and 100 characters of full name', { fullName: 'Al' }],
     ['100-character full name', { fullName: 'x'.repeat(100) }],
     ['20-digit phone with +', { phone: `+${'1'.repeat(19)}` }],
+    ['256-character email', { email: `${'a'.repeat(250)}@x.com` }],
     ['8-character password', { password: 'abcdefg1' }],
     ['128-character password', { password: `a1${'x'.repeat(126)}` }],
     ['letters and digits of another script', { password: 'كلمةسر٣٤٥' }],
@@ -53,21 +63,28 @@ describe('registerSchema', () => {
 })
 
 describe('loginSchema', () => {
-  it('only requires both fields (no registration password rules)', () => {
-    expect(loginSchema.safeParse({ email: 'customer@store.local', password: 'x' }).success).toBe(true)
+  it('takes a phone and password (no registration password rules) and trims the phone', () => {
+    expect(loginSchema.parse({ phone: ' 01000000002 ', password: 'x' })).toEqual({ phone: '01000000002', password: 'x' })
   })
 
-  it('requires email and password', () => {
-    const result = loginSchema.safeParse({ email: ' ', password: '' })
+  it('requires phone and password', () => {
+    const result = loginSchema.safeParse({ phone: ' ', password: '' })
     expect(result.success).toBe(false)
-    expect(result.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
-      ['email', 'Email is required.'],
-      ['password', 'Password is required.'],
-    ])
+    const first = new Map<unknown, string>()
+    for (const issue of result.error?.issues ?? []) if (!first.has(issue.path[0])) first.set(issue.path[0], issue.message)
+    expect(Object.fromEntries(first)).toEqual({ phone: 'Phone is required.', password: 'Password is required.' })
+  })
+
+  it.each([
+    ['customer@store.local', 'Phone must contain digits 0-9 only, with an optional leading +.'],
+    ['0100 000', 'Phone must contain digits 0-9 only, with an optional leading +.'],
+    ['1'.repeat(21), 'Phone must be at most 20 characters.'],
+  ])('applies the phone rule to %j', (phone, message) => {
+    expect(loginSchema.safeParse({ phone, password: 'x' }).error?.issues[0].message).toBe(message)
   })
 
   it('limits the password to 128 characters', () => {
-    expect(loginSchema.safeParse({ email: 'a@b.c', password: 'x'.repeat(128) }).success).toBe(true)
-    expect(loginSchema.safeParse({ email: 'a@b.c', password: 'x'.repeat(129) }).success).toBe(false)
+    expect(loginSchema.safeParse({ phone: '0100', password: 'x'.repeat(128) }).success).toBe(true)
+    expect(loginSchema.safeParse({ phone: '0100', password: 'x'.repeat(129) }).success).toBe(false)
   })
 })

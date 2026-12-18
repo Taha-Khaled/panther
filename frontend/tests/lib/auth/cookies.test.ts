@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearSession, readUser, SESSION_COOKIES, writeSession } from '@/lib/auth/cookies'
-import { adminUser, authResponse, customerUser } from '../../fixtures/auth'
+import { adminUser, authResponse, customerUser, phoneOnlyCustomer } from '../../fixtures/auth'
 import { createCookieJar } from '../../helpers/cookie-jar'
 
 const NOW = Date.parse('2026-11-29T12:00:00Z')
@@ -72,7 +72,13 @@ describe('readUser', () => {
     expect(readUser(jar)).toEqual(adminUser)
   })
 
-  it('stores only id, name, email and role', () => {
+  it('round-trips a user without an email', () => {
+    const jar = createCookieJar()
+    writeSession(jar, authResponse(phoneOnlyCustomer), NOW)
+    expect(readUser(jar)).toEqual(phoneOnlyCustomer)
+  })
+
+  it('stores only id, name, email, phone and role', () => {
     const jar = createCookieJar()
     const auth = authResponse(customerUser)
     writeSession(jar, { ...auth, user: { ...customerUser, extra: 'x' } as typeof customerUser }, NOW)
@@ -88,6 +94,9 @@ describe('readUser', () => {
     ['missing fields', encode({ id: 2, fullName: 'X' })],
     ['unknown role', encode({ ...customerUser, role: 'SuperAdmin' })],
     ['wrong id type', encode({ ...customerUser, id: '2' })],
+    ['the old shape without a phone', encode({ id: 2, fullName: 'Demo Customer', email: 'customer@store.local', role: 'Customer' })],
+    ['a non-string phone', encode({ ...customerUser, phone: 1000 })],
+    ['a missing email', encode({ id: 2, fullName: 'X', phone: '0100', role: 'Customer' })],
   ])('returns null for %s', (_case, value) => {
     const jar = createCookieJar(value === undefined ? {} : { [SESSION_COOKIES.user]: value })
     expect(readUser(jar)).toBeNull()

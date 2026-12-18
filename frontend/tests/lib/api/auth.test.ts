@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { login, logout, me, refresh, register } from '@/lib/api/auth'
 import { createCookieJar, type CookieJar } from '../../helpers/cookie-jar'
-import { customerUser } from '../../fixtures/auth'
+import { authResponse, customerUser } from '../../fixtures/auth'
 import { apiError } from '../../msw/handlers'
 import { server } from '../../msw/server'
 
@@ -28,22 +28,43 @@ beforeEach(() => {
 })
 
 describe('auth API', () => {
-  it('logs in and returns the auth response', async () => {
-    const result = await login({ email: 'customer@store.local', password: 'secret123' })
+  it('logs in by phone and returns the auth response', async () => {
+    const bodies: unknown[] = []
+    server.use(
+      http.post(`${API}/api/auth/login`, async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json(authResponse(customerUser))
+      }),
+    )
+    const result = await login({ phone: '01000000002', password: 'secret123' })
+    expect(bodies).toEqual([{ phone: '01000000002', password: 'secret123' }])
     expect(result.user).toEqual(customerUser)
     expect(result.accessToken).toMatch(/\./)
   })
 
   it('surfaces invalidCredentials on login', async () => {
-    server.use(http.post(`${API}/api/auth/login`, () => apiError(401, 'invalidCredentials', 'Invalid email or password.')))
-    await expect(login({ email: 'x@y.z', password: 'wrong' })).rejects.toMatchObject({ code: 'invalidCredentials' })
+    server.use(http.post(`${API}/api/auth/login`, () => apiError(401, 'invalidCredentials', 'Invalid phone or password.')))
+    await expect(login({ phone: '0100', password: 'wrong' })).rejects.toMatchObject({ code: 'invalidCredentials' })
   })
 
   it('registers with all four fields', async () => {
     const bodies = captureBody('/api/auth/register')
-    const request = { fullName: 'New Person', email: 'new@example.com', phone: '+20100', password: 'abc12345' }
+    const request = { fullName: 'New Person', phone: '+20100', email: 'new@example.com', password: 'abc12345' }
     await register(request)
     expect(bodies).toEqual([request])
+  })
+
+  it('registers without an email by sending null', async () => {
+    const bodies = captureBody('/api/auth/register')
+    await register({ fullName: 'New Person', phone: '+20100', email: null, password: 'abc12345' })
+    expect(bodies).toEqual([{ fullName: 'New Person', phone: '+20100', email: null, password: 'abc12345' }])
+  })
+
+  it('surfaces phoneAlreadyExists on registration', async () => {
+    server.use(http.post(`${API}/api/auth/register`, () => apiError(409, 'phoneAlreadyExists', 'Phone already exists.')))
+    await expect(
+      register({ fullName: 'A B', phone: '01000000002', email: null, password: 'abc12345' }),
+    ).rejects.toMatchObject({ status: 409, code: 'phoneAlreadyExists' })
   })
 
   it('surfaces emailAlreadyExists on registration', async () => {

@@ -34,8 +34,14 @@ export default async function AccountPage() {
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 rounded-lg border p-5">
         <dt className="text-muted-foreground">Name</dt>
         <dd className="font-medium">{user.fullName}</dd>
-        <dt className="text-muted-foreground">Email</dt>
-        <dd className="font-medium break-all">{user.email}</dd>
+        <dt className="text-muted-foreground">Phone</dt>
+        <dd className="font-medium">{user.phone}</dd>
+        {user.email && (
+          <>
+            <dt className="text-muted-foreground">Email</dt>
+            <dd className="font-medium break-all">{user.email}</dd>
+          </>
+        )}
       </dl>
       <Button asChild variant="outline" className="self-start">
         <Link href="/account/orders">My orders</Link>

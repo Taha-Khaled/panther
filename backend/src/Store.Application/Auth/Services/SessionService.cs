@@ -62,7 +62,10 @@ public sealed class SessionService(
         }
 
         logger.LogInformation("Refresh token {TokenId} rotated for user {UserId}", token.Id, token.UserId);
-        return AuthResponses.Create(tokenService, token.UserId, token.User.FullName, token.User.Email, token.User.Role, replacement);
+        return AuthResponses.Create(
+            tokenService,
+            new AuthUser(token.UserId, token.User.FullName, token.User.Email, token.User.Phone, token.User.Role),
+            replacement);
     }
 
     /// <summary>Revokes the token if it is active; does nothing otherwise (FR-024, FR-029).</summary>

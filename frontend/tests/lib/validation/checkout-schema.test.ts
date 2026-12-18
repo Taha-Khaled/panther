@@ -25,7 +25,7 @@ describe('checkoutSchema (003 FR-014)', () => {
     ['shippingName', 'A', 'Full name must be at least 2 characters.'],
     ['shippingName', 'a'.repeat(101), 'Full name must be at most 100 characters.'],
     ['shippingPhone', '', 'Phone is required.'],
-    ['shippingPhone', '0100abc', 'Use digits only, with an optional leading +.'],
+    ['shippingPhone', '0100abc', 'Phone must contain digits 0-9 only, with an optional leading +.'],
     ['shippingPhone', '1'.repeat(21), 'Phone must be at most 20 characters.'],
     ['city', '   ', 'City is required.'],
     ['city', 'C', 'City must be at least 2 characters.'],

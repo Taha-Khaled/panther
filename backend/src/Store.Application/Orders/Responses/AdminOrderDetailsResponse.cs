@@ -26,7 +26,7 @@ public sealed record AdminOrderDetailsResponse(
     IReadOnlyList<string> AllowedNextStatuses);
 
 /// <summary>The account that placed the order.</summary>
-public sealed record AdminOrderCustomerResponse(int Id, string FullName, string Email, string Phone);
+public sealed record AdminOrderCustomerResponse(int Id, string FullName, string? Email, string Phone);
 
 /// <summary>An order line as stored at checkout (snapshot fields).</summary>
 public sealed record AdminOrderItemResponse(

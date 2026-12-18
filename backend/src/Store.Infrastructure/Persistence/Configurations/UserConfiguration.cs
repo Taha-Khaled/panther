@@ -16,7 +16,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Phone).HasMaxLength(20);
         builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
 
-        builder.HasIndex(u => u.Email).IsUnique();
+        // Phone identifies the account (login); email is optional, so only non-null emails must be unique.
+        builder.HasIndex(u => u.Phone).IsUnique();
+        builder.HasIndex(u => u.Email).IsUnique().HasFilter("[Email] IS NOT NULL");
 
         builder.HasMany<Order>()
             .WithOne(o => o.User)

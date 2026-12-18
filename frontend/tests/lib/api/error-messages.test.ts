@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 
 describe('friendlyMessage', () => {
-  it('never reveals whether an email exists on login', () => {
-    expect(friendlyMessage('invalidCredentials')).toBe('Email or password is incorrect.')
+  it('never reveals whether a phone number exists on login', () => {
+    expect(friendlyMessage('invalidCredentials')).toBe('Phone number or password is incorrect.')
+  })
+
+  it('has a message for an existing phone number on registration', () => {
+    expect(friendlyMessage('phoneAlreadyExists')).toBe('An account with this phone number already exists.')
   })
 
   it('has a message for an existing email on registration', () => {

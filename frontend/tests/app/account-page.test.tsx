@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AccountPage, { metadata } from '@/app/account/page'
 import { writeSession } from '@/lib/auth/cookies'
-import { authResponse, customerUser } from '../fixtures/auth'
+import { authResponse, customerUser, phoneOnlyCustomer } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError } from '../msw/handlers'
@@ -19,13 +19,25 @@ beforeEach(() => {
 })
 
 describe('account page', () => {
-  it("shows the customer's name and email from the API", async () => {
+  it("shows the customer's name, phone and email from the API", async () => {
     writeSession(jar, authResponse(customerUser))
     render(await AccountPage())
     expect(metadata.title).toBe('My account')
     expect(screen.getByRole('heading', { name: 'My account' })).toBeInTheDocument()
     expect(screen.getByText('Demo Customer')).toBeInTheDocument()
+    expect(screen.getByText('Phone')).toBeInTheDocument()
+    expect(screen.getByText('01000000002')).toBeInTheDocument()
+    expect(screen.getByText('Email')).toBeInTheDocument()
     expect(screen.getByText('customer@store.local')).toBeInTheDocument()
+  })
+
+  it('leaves the email out for a customer who registered without one', async () => {
+    writeSession(jar, authResponse(phoneOnlyCustomer))
+    server.use(http.get(ME, () => HttpResponse.json(phoneOnlyCustomer)))
+    render(await AccountPage())
+    expect(screen.getByText('Phone Only')).toBeInTheDocument()
+    expect(screen.getByText('+201000000003')).toBeInTheDocument()
+    expect(screen.queryByText('Email')).not.toBeInTheDocument()
   })
 
   it('links to the orders (006 FR-033)', async () => {

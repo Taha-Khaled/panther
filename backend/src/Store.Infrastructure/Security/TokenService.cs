@@ -11,7 +11,7 @@ using Store.Domain.Enums;
 namespace Store.Infrastructure.Security;
 
 /// <summary>
-/// JWT access tokens (HMAC-SHA256, claims sub/email/role/jti) and random refresh tokens stored as
+/// JWT access tokens (HMAC-SHA256, claims sub/phone_number/role/jti) and random refresh tokens stored as
 /// SHA-256 hashes. A fast hash is right here: the token is 512 random bits, unlike a password
 /// (research R2, R4). All times come from <see cref="TimeProvider"/>.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
 
     private static readonly JsonWebTokenHandler Handler = new();
 
-    public IssuedAccessToken CreateAccessToken(int userId, string email, Role role)
+    public IssuedAccessToken CreateAccessToken(int userId, string phone, Role role)
     {
         var jwt = options.Value;
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -39,7 +39,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
             Subject = new ClaimsIdentity(
             [
                 new Claim(JwtRegisteredClaimNames.Sub, userId.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                new Claim(JwtRegisteredClaimNames.Email, email),
+                new Claim(JwtRegisteredClaimNames.PhoneNumber, phone),
                 new Claim(RoleClaim, role.ToString()),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
             ]),

@@ -48,6 +48,17 @@ describe('admin orders API', () => {
     expect(page.items[0]).toMatchObject({ customerName: 'Demo Customer', itemCount: 1, total: 750 })
   })
 
+  it('searches by customer phone and passes a null email through', async () => {
+    setAdminOrders([
+      adminOrder({ id: 1, orderNumber: 'ORD-0001' }),
+      adminOrder({ id: 2, orderNumber: 'ORD-0002', customer: { id: 3, fullName: 'Phone Only', email: null, phone: '+201000000003' } }),
+    ])
+    const page = await getAdminOrders({ search: '+20100000000' })
+    expect(page.items).toEqual([
+      expect.objectContaining({ orderNumber: 'ORD-0002', customerEmail: null, customerPhone: '+201000000003' }),
+    ])
+  })
+
   it('reads one order, or null for an unknown one', async () => {
     await expect(getAdminOrder(8)).resolves.toMatchObject({ orderNumber: 'ORD-0008', allowedNextStatuses: ['Confirmed', 'Cancelled'] })
     await expect(getAdminOrder(999)).resolves.toBeNull()

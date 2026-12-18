@@ -32,7 +32,7 @@ describe('CheckoutForm', () => {
     await userEvent.type(field('Phone'), '0100abc')
     await userEvent.click(placeOrder())
     expect(await screen.findByText('Full name is required.')).toBeInTheDocument()
-    expect(screen.getByText('Use digits only, with an optional leading +.')).toBeInTheDocument()
+    expect(screen.getByText('Phone must contain digits 0-9 only, with an optional leading +.')).toBeInTheDocument()
     expect(screen.getByText('City is required.')).toBeInTheDocument()
     expect(screen.getByText('Address is required.')).toBeInTheDocument()
     expect(field('City')).toHaveAttribute('aria-invalid', 'true')

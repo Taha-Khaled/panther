@@ -47,8 +47,8 @@ function sessionCookie(name: string, value: string, maxAge: number): SessionCook
   }
 }
 
-function encodeUser({ id, fullName, email, role }: AuthUser): string {
-  return Buffer.from(JSON.stringify({ id, fullName, email, role })).toString('base64url')
+function encodeUser({ id, fullName, email, phone, role }: AuthUser): string {
+  return Buffer.from(JSON.stringify({ id, fullName, email, phone, role })).toString('base64url')
 }
 
 function isAuthUser(value: unknown): value is AuthUser {
@@ -57,7 +57,9 @@ function isAuthUser(value: unknown): value is AuthUser {
   return (
     typeof user.id === 'number' &&
     typeof user.fullName === 'string' &&
-    typeof user.email === 'string' &&
+    (typeof user.email === 'string' || user.email === null) &&
+    // A cookie written before phone login (no phone) counts as no session user.
+    typeof user.phone === 'string' &&
     typeof user.role === 'string' &&
     ROLES.has(user.role)
   )

@@ -22,7 +22,9 @@ public sealed class CatalogSeeder(
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        if (await db.Products.AnyAsync(cancellationToken))
+        // Only a brand-new database gets the demo catalog: once categories exist, an empty product
+        // table means the store was cleared on purpose and must stay empty across restarts.
+        if (await db.Categories.AnyAsync(cancellationToken))
         {
             return;
         }

@@ -19,8 +19,8 @@ const details = { fullName: 'New Person', email: 'customer@store.local', phone: 
 
 async function fill(values: Partial<typeof details> = details) {
   if (values.fullName) await userEvent.type(screen.getByLabelText('Full name'), values.fullName)
-  if (values.email) await userEvent.type(screen.getByLabelText('Email'), values.email)
   if (values.phone) await userEvent.type(screen.getByLabelText('Phone'), values.phone)
+  if (values.email) await userEvent.type(screen.getByLabelText('Email (optional)'), values.email)
   if (values.password) await userEvent.type(screen.getByLabelText('Password'), values.password)
 }
 
@@ -33,7 +33,7 @@ describe('RegisterForm', () => {
     await submit()
     expect(await screen.findByText('Full name must be at least 2 characters.')).toBeInTheDocument()
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
-    expect(screen.getByText('Use digits only, with an optional leading +.')).toBeInTheDocument()
+    expect(screen.getByText('Phone must contain digits 0-9 only, with an optional leading +.')).toBeInTheDocument()
     expect(screen.getByText('Password must contain at least one digit.')).toBeInTheDocument()
     expect(action).not.toHaveBeenCalled()
   })
@@ -44,6 +44,24 @@ describe('RegisterForm', () => {
     await fill()
     await submit()
     expect(action).toHaveBeenCalledWith({ ...details, returnUrl: '/account', guestCart: [] })
+  })
+
+  it('sends a blank email as null (email is optional)', async () => {
+    action.mockResolvedValue(undefined as never)
+    render(<RegisterForm />)
+    await fill({ ...details, email: '' })
+    await submit()
+    expect(action).toHaveBeenCalledWith({ ...details, email: null, returnUrl: undefined, guestCart: [] })
+  })
+
+  it('shows an existing phone number on the phone field', async () => {
+    action.mockResolvedValue({ ok: false, fieldErrors: { phone: 'An account with this phone number already exists.' } })
+    render(<RegisterForm />)
+    await fill()
+    await submit()
+    expect(await screen.findByText('An account with this phone number already exists.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Phone')).toHaveAccessibleDescription('An account with this phone number already exists.')
+    expect(screen.getByLabelText('Email (optional)')).not.toHaveAttribute('aria-invalid')
   })
 
   it('sends the guest cart along so it can be merged (006 FR-019)', async () => {
@@ -61,7 +79,7 @@ describe('RegisterForm', () => {
     await fill()
     await submit()
     expect(await screen.findByText('An account with this email already exists.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('An account with this email already exists.')
+    expect(screen.getByLabelText('Email (optional)')).toHaveAccessibleDescription('An account with this email already exists.')
     expect(screen.getByLabelText('Full name')).toHaveValue('New Person')
     expect(screen.getByLabelText('Phone')).toHaveValue('+20100')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -78,6 +96,10 @@ describe('RegisterForm', () => {
   it('uses the right input types for phone and password managers', () => {
     render(<RegisterForm />)
     expect(screen.getByLabelText('Phone')).toHaveAttribute('type', 'tel')
+    expect(screen.getByLabelText('Phone')).toHaveAttribute('inputmode', 'tel')
+    expect(screen.getByLabelText('Email (optional)')).toHaveAttribute('type', 'email')
+    // Phone (the login identifier) comes before the optional email.
+    expect(screen.getAllByRole('textbox').map((input) => input.id)).toEqual(['register-name', 'register-phone', 'register-email'])
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'new-password')
   })
 })

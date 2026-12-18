@@ -13,6 +13,7 @@ public static class ErrorCodes
     public const string ProductNotFound = "productNotFound";
     public const string MethodNotAllowed = "methodNotAllowed";
     public const string EmailAlreadyExists = "emailAlreadyExists";
+    public const string PhoneAlreadyExists = "phoneAlreadyExists";
     public const string UnsupportedMediaType = "unsupportedMediaType";
     public const string RequestFailed = "requestFailed";
     public const string InternalError = "internalError";

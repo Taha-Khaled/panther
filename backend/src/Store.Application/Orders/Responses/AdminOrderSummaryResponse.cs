@@ -9,7 +9,8 @@ public sealed record AdminOrderSummaryResponse(
     string OrderNumber,
     [property: JsonConverter(typeof(JsonStringEnumConverter<OrderStatus>))] OrderStatus Status,
     string CustomerName,
-    string CustomerEmail,
+    string? CustomerEmail,
+    string CustomerPhone,
     int ItemCount,
     decimal Total,
     DateTime CreatedAt);

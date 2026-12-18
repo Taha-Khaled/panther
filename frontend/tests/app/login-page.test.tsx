@@ -13,7 +13,8 @@ describe('login page', () => {
     await renderLogin()
     expect(metadata.title).toBe('Log in')
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(screen.getByLabelText('Phone')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register')
   })
 

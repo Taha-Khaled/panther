@@ -15,7 +15,7 @@ export function OrderFilters({ query }: Readonly<{ query: AdminOrderListQuery }>
     <form action="/admin/orders" method="get" aria-label="Filter orders" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       <div className="flex flex-col gap-1.5 lg:col-span-2">
         <Label htmlFor="filter-search">Search</Label>
-        <Input id="filter-search" name="search" type="search" maxLength={100} defaultValue={query.search} placeholder="Order number or customer email" />
+        <Input id="filter-search" name="search" type="search" maxLength={100} defaultValue={query.search} placeholder="Order number, customer phone or email" />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="filter-status">Status</Label>

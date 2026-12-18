@@ -1,3 +1,4 @@
 namespace Store.Application.Auth.Requests;
 
-public sealed record RegisterRequest(string FullName, string Email, string Phone, string Password);
+/// <summary>Registration body. <see cref="Email"/> is optional: null or blank means none.</summary>
+public sealed record RegisterRequest(string FullName, string Phone, string? Email, string Password);

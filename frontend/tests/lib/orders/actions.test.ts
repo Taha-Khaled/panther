@@ -63,7 +63,7 @@ describe('placeOrderAction', () => {
   it('returns field errors for invalid details without calling the API', async () => {
     await expect(placeOrderAction({ ...shipping, city: '', shippingPhone: '0100abc' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { city: 'City is required.', shippingPhone: 'Use digits only, with an optional leading +.' },
+      fieldErrors: { city: 'City is required.', shippingPhone: 'Phone must contain digits 0-9 only, with an optional leading +.' },
     })
     await expect(placeOrderAction(null)).resolves.toMatchObject({ ok: false, fieldErrors: expect.any(Object) })
     expect(callCount('POST /api/orders')).toBe(0)

@@ -6,7 +6,7 @@ namespace Store.Application.Common.Security;
 public interface ITokenService
 {
     /// <summary>A signed JWT for the user, valid for 15 minutes from now.</summary>
-    IssuedAccessToken CreateAccessToken(int userId, string email, Role role);
+    IssuedAccessToken CreateAccessToken(int userId, string phone, Role role);
 
     /// <summary>A new random refresh token, its hash, and its validity window (7 days from now).</summary>
     IssuedRefreshToken CreateRefreshToken();

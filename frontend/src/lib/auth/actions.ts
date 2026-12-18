@@ -109,6 +109,9 @@ async function startSession(auth: AuthResponse, input: unknown): Promise<never> 
 function toFailure<Field extends string>(error: unknown, fields: readonly Field[]): ActionFailure<Field> {
   if (!isApiError(error)) throw error
   if (error.code === 'invalidCredentials') return { ok: false, formError: friendlyMessage(error.code) }
+  if (error.code === 'phoneAlreadyExists') {
+    return { ok: false, fieldErrors: { phone: friendlyMessage(error.code) } as FieldErrors<Field> }
+  }
   if (error.code === 'emailAlreadyExists') {
     return { ok: false, fieldErrors: { email: friendlyMessage(error.code) } as FieldErrors<Field> }
   }
@@ -117,8 +120,8 @@ function toFailure<Field extends string>(error: unknown, fields: readonly Field[
   return { ok: false, formError: friendlyMessage(error.code) }
 }
 
-const LOGIN_FIELDS: readonly LoginField[] = ['email', 'password']
-const REGISTER_FIELDS: readonly RegisterField[] = ['fullName', 'email', 'phone', 'password']
+const LOGIN_FIELDS: readonly LoginField[] = ['phone', 'password']
+const REGISTER_FIELDS: readonly RegisterField[] = ['fullName', 'phone', 'email', 'password']
 
 /** Logs in and redirects; on failure returns messages for the form (never which part was wrong). */
 export async function loginAction(input: unknown): Promise<ActionFailure<LoginField>> {

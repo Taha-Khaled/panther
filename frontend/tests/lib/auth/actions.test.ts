@@ -22,8 +22,20 @@ vi.mock('@/lib/api/auth', async (importOriginal) => {
 })
 
 const API = 'http://api.test'
-const credentials = { email: 'customer@store.local', password: 'secret123' }
-const newCustomer = { fullName: 'New Person', email: 'new@example.com', phone: '+20100', password: 'abc12345' }
+const credentials = { phone: '01000000002', password: 'secret123' }
+const newCustomer = { fullName: 'New Person', phone: '+20100', email: 'new@example.com', password: 'abc12345' }
+
+/** Records the JSON bodies the API receives on `path`, answering as the default handler does. */
+function captureBodies(path: string, status = 200) {
+  const bodies: unknown[] = []
+  server.use(
+    http.post(`${API}${path}`, async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json(authResponse(customerUser), { status })
+    }),
+  )
+  return bodies
+}
 
 beforeEach(() => {
   jar = createCookieJar()
@@ -36,6 +48,12 @@ describe('loginAction', () => {
     expect(jar.get(SESSION_COOKIES.refreshToken)?.value).toBe('refresh-2')
     expect(jar.options(SESSION_COOKIES.refreshToken)).toMatchObject({ httpOnly: true })
     expect(readUser(jar)).toEqual(customerUser)
+  })
+
+  it('sends the trimmed phone and the password to the API', async () => {
+    const bodies = captureBodies('/api/auth/login')
+    await redirectTarget(loginAction({ phone: ' 01000000002 ', password: 'secret123' }))
+    expect(bodies).toEqual([{ phone: '01000000002', password: 'secret123' }])
   })
 
   it('follows a safe returnUrl', async () => {
@@ -52,15 +70,20 @@ describe('loginAction', () => {
   })
 
   it('shows one generic message for wrong credentials and stores nothing (AC8)', async () => {
-    server.use(http.post(`${API}/api/auth/login`, () => apiError(401, 'invalidCredentials', 'Invalid email or password.')))
-    await expect(loginAction(credentials)).resolves.toEqual({ ok: false, formError: 'Email or password is incorrect.' })
+    server.use(http.post(`${API}/api/auth/login`, () => apiError(401, 'invalidCredentials', 'Invalid phone or password.')))
+    await expect(loginAction(credentials)).resolves.toEqual({ ok: false, formError: 'Phone number or password is incorrect.' })
     expect(jar.getAll()).toEqual([])
   })
 
   it('validates the input again on the server without calling the API', async () => {
-    await expect(loginAction({ email: ' ', password: '' })).resolves.toEqual({
+    await expect(loginAction({ phone: ' ', password: '' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { email: 'Email is required.', password: 'Password is required.' },
+      fieldErrors: { phone: 'Phone is required.', password: 'Password is required.' },
+    })
+    // The old email login body is not accepted any more.
+    await expect(loginAction({ email: 'customer@store.local', password: 'secret123' })).resolves.toMatchObject({
+      ok: false,
+      fieldErrors: { phone: expect.any(String) },
     })
     await expect(loginAction(null)).resolves.toMatchObject({ ok: false })
     expect(callCount('POST /api/auth/login')).toBe(0)
@@ -103,6 +126,31 @@ describe('registerAction', () => {
     expect(callCount('POST /api/auth/register')).toBe(1)
   })
 
+  it('sends the email as given, and null when left blank or missing', async () => {
+    const bodies = captureBodies('/api/auth/register', 201)
+    await redirectTarget(registerAction(newCustomer))
+    await redirectTarget(registerAction({ ...newCustomer, email: '  ' }))
+    await redirectTarget(registerAction({ ...newCustomer, email: null }))
+    const withoutEmail: Record<string, unknown> = { ...newCustomer }
+    delete withoutEmail.email
+    await redirectTarget(registerAction(withoutEmail))
+    expect(bodies).toEqual([
+      newCustomer,
+      { ...newCustomer, email: null },
+      { ...newCustomer, email: null },
+      { ...newCustomer, email: null },
+    ])
+  })
+
+  it('puts an existing phone number on the phone field', async () => {
+    server.use(http.post(`${API}/api/auth/register`, () => apiError(409, 'phoneAlreadyExists', 'Phone already exists.')))
+    await expect(registerAction({ ...newCustomer, email: '' })).resolves.toEqual({
+      ok: false,
+      fieldErrors: { phone: 'An account with this phone number already exists.' },
+    })
+    expect(jar.getAll()).toEqual([])
+  })
+
   it('puts an existing email on the email field (AC7)', async () => {
     server.use(http.post(`${API}/api/auth/register`, () => apiError(409, 'emailAlreadyExists', 'Email already exists.')))
     await expect(registerAction(newCustomer)).resolves.toEqual({
@@ -117,7 +165,7 @@ describe('registerAction', () => {
     expect(result.fieldErrors).toEqual({
       fullName: 'Full name must be at least 2 characters.',
       email: 'Enter a valid email address.',
-      phone: 'Use digits only, with an optional leading +.',
+      phone: 'Phone must contain digits 0-9 only, with an optional leading +.',
       password: 'Password must be at least 8 characters.',
     })
     expect(callCount('POST /api/auth/register')).toBe(0)

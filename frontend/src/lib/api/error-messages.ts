@@ -4,7 +4,8 @@ export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 
 const MESSAGES: Record<string, string> = {
   validationFailed: 'Please check the highlighted fields.',
-  invalidCredentials: 'Email or password is incorrect.',
+  invalidCredentials: 'Phone number or password is incorrect.',
+  phoneAlreadyExists: 'An account with this phone number already exists.',
   emailAlreadyExists: 'An account with this email already exists.',
   unauthorized: 'Please log in to continue.',
   invalidRefreshToken: 'Your session has ended. Please log in again.',

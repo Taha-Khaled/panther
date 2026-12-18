@@ -106,7 +106,9 @@ export interface AdminOrderSummary {
   orderNumber: string
   status: OrderStatus
   customerName: string
-  customerEmail: string
+  /** Null when the customer registered without one. */
+  customerEmail: string | null
+  customerPhone: string
   itemCount: number
   total: number
   createdAt: string
@@ -118,7 +120,7 @@ export interface AdminOrderDetails {
   status: OrderStatus
   createdAt: string
   updatedAt: string
-  customer: { id: number; fullName: string; email: string; phone: string }
+  customer: { id: number; fullName: string; email: string | null; phone: string }
   shippingName: string
   shippingPhone: string
   city: string

@@ -14,6 +14,7 @@ describe('OrderTable', () => {
             status: 'Cancelled',
             customerName: 'Demo Customer',
             customerEmail: 'customer@store.local',
+            customerPhone: '01000000002',
             itemCount: 4,
             total: 99,
             createdAt: '2026-03-31T21:59:00Z',
@@ -27,6 +28,29 @@ describe('OrderTable', () => {
     expect(within(cells[1]).getByText('31 Mar 2026, 23:59')).toHaveAttribute('dateTime', '2026-03-31T21:59:00Z')
     expect(cells[3]).toHaveTextContent('Cancelled')
     expect(cells[4]).toHaveTextContent('4')
+    expect(cells[2]).toHaveTextContent('Demo Customer01000000002customer@store.local')
+  })
+
+  it('shows only the phone for a customer without an email', () => {
+    render(
+      <OrderTable
+        orders={[
+          {
+            id: 4,
+            orderNumber: 'ORD-0004',
+            status: 'Pending',
+            customerName: 'Phone Only',
+            customerEmail: null,
+            customerPhone: '+201000000003',
+            itemCount: 1,
+            total: 10,
+            createdAt: '2026-03-31T21:59:00Z',
+          },
+        ]}
+      />,
+    )
+    const customer = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[2]
+    expect(customer).toHaveTextContent(/^Phone Only\+201000000003$/)
   })
 })
 
@@ -44,6 +68,7 @@ describe('OrderFilters', () => {
       'Delivered',
       'Cancelled',
     ])
+    expect(screen.getByLabelText('Search')).toHaveAttribute('placeholder', 'Order number, customer phone or email')
     expect(screen.getByLabelText('Placed from')).toHaveAttribute('type', 'date')
     expect(screen.getByRole('link', { name: 'Clear' })).toHaveAttribute('href', '/admin/orders')
   })

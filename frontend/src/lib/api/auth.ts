@@ -3,14 +3,15 @@ import { apiFetch } from './client'
 import type { AuthResponse, AuthUser } from './types'
 
 export interface LoginRequest {
-  email: string
+  phone: string
   password: string
 }
 
 export interface RegisterRequest {
   fullName: string
-  email: string
   phone: string
+  /** Optional: null when the customer left it blank. */
+  email: string | null
   password: string
 }
 

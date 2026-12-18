@@ -10,7 +10,7 @@ import { type LoginField, type LoginInput, loginSchema } from '@/lib/validation/
 import { applyActionFailure, FormError } from './action-failure'
 import { FormField } from './form-field'
 
-const FIELDS: readonly LoginField[] = ['email', 'password']
+const FIELDS: readonly LoginField[] = ['phone', 'password']
 
 /** Checked in the browser with the API's rules, then sent to the login Server Action. */
 export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
@@ -21,7 +21,7 @@ export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } })
+  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { phone: '', password: '' } })
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null)
@@ -35,7 +35,15 @@ export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={formError} />
-      <FormField id="login-email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+      <FormField
+        id="login-phone"
+        label="Phone"
+        type="tel"
+        autoComplete="tel"
+        inputMode="tel"
+        error={errors.phone?.message}
+        {...register('phone')}
+      />
       <FormField
         id="login-password"
         label="Password"

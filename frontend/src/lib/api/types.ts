@@ -6,7 +6,10 @@ export type UserRole = 'Customer' | 'Admin'
 export interface AuthUser {
   id: number
   fullName: string
-  email: string
+  /** Null when the customer registered without one. */
+  email: string | null
+  /** The login identifier. */
+  phone: string
   role: UserRole
 }
 

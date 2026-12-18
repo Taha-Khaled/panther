@@ -9,7 +9,7 @@ import type { AdminOrderDetails, AdminOrderSummary } from './types'
 
 export interface AdminOrderQuery {
   status?: OrderStatus
-  /** Order number or customer email. */
+  /** Order number, customer email or customer phone. */
   search?: string
   /** UTC, inclusive. */
   from?: string
