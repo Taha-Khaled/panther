@@ -8,6 +8,15 @@ namespace Store.Domain.Tests.Entities;
 public class UserTests
 {
     [Fact]
+    public void Constructor_WithoutEmail_LeavesEmailEmpty()
+    {
+        var user = new User("Phone Only", null, "01000000005", "hash-value", Role.Customer, DateTime.UtcNow);
+
+        user.Email.ShouldBeNull();
+        user.Phone.ShouldBe("01000000005");
+    }
+
+    [Fact]
     public void Constructor_WithHash_SetsAllFields()
     {
         var createdAt = new DateTime(2026, 11, 24, 12, 0, 0, DateTimeKind.Utc);

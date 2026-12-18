@@ -40,7 +40,7 @@ public sealed class ErrorTestController : ControllerBase
     }
 
     [HttpGet("unauthorized")]
-    public IActionResult ThrowUnauthorized() => throw new UnauthorizedException(ErrorCodes.InvalidCredentials, "Invalid email or password.");
+    public IActionResult ThrowUnauthorized() => throw new UnauthorizedException(ErrorCodes.InvalidCredentials, "Invalid phone number or password.");
 
     [HttpGet("not-found")]
     public IActionResult ThrowNotFound() => throw new NotFoundException(ErrorCodes.ProductNotFound, "Product not found.");

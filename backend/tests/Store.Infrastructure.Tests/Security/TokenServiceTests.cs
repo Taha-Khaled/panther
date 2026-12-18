@@ -25,7 +25,7 @@ public class TokenServiceTests
     [Fact]
     public async Task AccessToken_IsSignedAndCarriesUserClaims()
     {
-        var issued = _service.CreateAccessToken(7, "customer@store.local", Role.Customer);
+        var issued = _service.CreateAccessToken(7, "01000000002", Role.Customer);
 
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(issued.Token, new TokenValidationParameters
         {
@@ -38,7 +38,8 @@ public class TokenServiceTests
         result.IsValid.ShouldBeTrue(result.Exception?.Message);
         var token = (JsonWebToken)result.SecurityToken;
         token.Subject.ShouldBe("7");
-        token.GetClaim("email").Value.ShouldBe("customer@store.local");
+        token.GetClaim("phone_number").Value.ShouldBe("01000000002");
+        token.TryGetClaim("email", out _).ShouldBeFalse();
         token.GetClaim("role").Value.ShouldBe("Customer");
         token.Id.ShouldNotBeNullOrWhiteSpace();
         token.Alg.ShouldBe(SecurityAlgorithms.HmacSha256);
@@ -47,7 +48,7 @@ public class TokenServiceTests
     [Fact]
     public void AccessToken_ExpiresExactly15MinutesAfterIssue()
     {
-        var issued = _service.CreateAccessToken(7, "customer@store.local", Role.Admin);
+        var issued = _service.CreateAccessToken(7, "01000000002", Role.Admin);
 
         var token = new JsonWebToken(issued.Token);
         token.IssuedAt.ShouldBe(Now.UtcDateTime);
@@ -60,7 +61,7 @@ public class TokenServiceTests
     [Fact]
     public async Task AccessToken_SignedWithAnotherKey_DoesNotValidate()
     {
-        var issued = _service.CreateAccessToken(7, "customer@store.local", Role.Customer);
+        var issued = _service.CreateAccessToken(7, "01000000002", Role.Customer);
 
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(issued.Token, new TokenValidationParameters
         {

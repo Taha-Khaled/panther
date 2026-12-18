@@ -24,13 +24,14 @@ public static class Seeders
         SeedOptions options,
         ListLogger<CatalogSeeder>? catalogLogger = null)
     {
-        var wrapped = Options.Create(options);
-        var time = new FixedTimeProvider(SeedTime);
         return new DatabaseSeeder(
-            wrapped,
-            new AccountSeeder(context, wrapped, new PasswordHasher(), time),
+            Options.Create(options),
+            CreateAccountSeeder(context, options),
             CreateCatalogSeeder(context, options, catalogLogger));
     }
+
+    public static AccountSeeder CreateAccountSeeder(AppDbContext context, SeedOptions options) =>
+        new(context, Options.Create(options), new PasswordHasher(), new FixedTimeProvider(SeedTime));
 
     public static CatalogSeeder CreateCatalogSeeder(
         AppDbContext context,

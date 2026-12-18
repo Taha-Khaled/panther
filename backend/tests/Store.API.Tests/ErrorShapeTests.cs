@@ -16,7 +16,7 @@ public class ErrorShapeTests(ErrorTestApiFactory factory) : IClassFixture<ErrorT
     private readonly HttpClient _client = factory.CreateClient();
 
     [Theory]
-    [InlineData("unauthorized", HttpStatusCode.Unauthorized, "invalidCredentials", "Invalid email or password.")]
+    [InlineData("unauthorized", HttpStatusCode.Unauthorized, "invalidCredentials", "Invalid phone number or password.")]
     [InlineData("not-found", HttpStatusCode.NotFound, "productNotFound", "Product not found.")]
     [InlineData("conflict", HttpStatusCode.Conflict, "emailAlreadyExists", "Email already exists.")]
     public async Task ApplicationExceptions_MapToStatusCodeAndShape(string path, HttpStatusCode status, string code, string message)

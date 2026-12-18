@@ -56,7 +56,7 @@ public class RefreshEndpointTests(StoreApiFactory factory) : IClassFixture<Store
     public async Task ReusingARotatedToken_RevokesEveryTokenOfTheUser()
     {
         var registered = await _client.RegisterNewCustomerAsync();
-        var otherDevice = await _client.LoginOkAsync(registered.User.Email);
+        var otherDevice = await _client.LoginOkAsync(registered.User.Phone);
         var rotated = await _client.RefreshOkAsync(registered.RefreshToken);
 
         var reuse = await _client.RefreshAsync(registered.RefreshToken);
@@ -73,7 +73,7 @@ public class RefreshEndpointTests(StoreApiFactory factory) : IClassFixture<Store
     public async Task LoggedOutToken_Returns401_WithoutRevokingOtherTokens()
     {
         var registered = await _client.RegisterNewCustomerAsync();
-        var otherDevice = await _client.LoginOkAsync(registered.User.Email);
+        var otherDevice = await _client.LoginOkAsync(registered.User.Phone);
         (await _client.LogoutAsync(registered.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         var loggedOut = await _client.RefreshAsync(registered.RefreshToken);
@@ -109,7 +109,7 @@ public class RefreshEndpointTests(StoreApiFactory factory) : IClassFixture<Store
     public async Task RotatedTokenUsedAfterItExpired_StillTriggersReuseDetection()
     {
         var registered = await _client.RegisterNewCustomerAsync();
-        var otherDevice = await _client.LoginOkAsync(registered.User.Email);
+        var otherDevice = await _client.LoginOkAsync(registered.User.Phone);
         await _client.RefreshOkAsync(registered.RefreshToken);
         factory.Time.Advance(TimeSpan.FromDays(8));
 
@@ -148,7 +148,7 @@ public class RefreshEndpointTests(StoreApiFactory factory) : IClassFixture<Store
     public async Task Database_NeverStoresARefreshTokenInPlainText()
     {
         var registered = await _client.RegisterNewCustomerAsync();
-        var login = await _client.LoginOkAsync(registered.User.Email);
+        var login = await _client.LoginOkAsync(registered.User.Phone);
         var refreshed = await _client.RefreshOkAsync(login.RefreshToken);
         string[] issued = [registered.RefreshToken, login.RefreshToken, refreshed.RefreshToken];
 

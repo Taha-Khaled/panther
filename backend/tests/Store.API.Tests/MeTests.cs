@@ -25,6 +25,7 @@ public class MeTests(StoreApiFactory factory) : IClassFixture<StoreApiFactory>
         var me = await response.ReadJsonAsync<UserBody>();
         me.FullName.ShouldBe("Demo Customer");
         me.Email.ShouldBe("customer@store.local");
+        me.Phone.ShouldBe(AuthClient.CustomerPhone);
         me.Role.ShouldBe("Customer");
         response.Headers.Contains("Set-Cookie").ShouldBeFalse();
     }
@@ -100,7 +101,7 @@ public class MeTests(StoreApiFactory factory) : IClassFixture<StoreApiFactory>
 
     private async Task<AuthBody> LoginCustomerAsync()
     {
-        var response = await _client.LoginAsync("customer@store.local", StoreApiFactory.CustomerPassword);
+        var response = await _client.LoginAsync(AuthClient.CustomerPhone, StoreApiFactory.CustomerPassword);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return await response.ReadJsonAsync<AuthBody>();
     }

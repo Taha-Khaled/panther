@@ -136,6 +136,31 @@ public class ConstraintTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DuplicatePhone_IsRejected()
+    {
+        await ShouldBeRejectedAsync(async () =>
+        {
+            await using var context = _db.CreateContext();
+            context.Users.Add(new User("Another Customer", null, "01000000002", "hash", Role.Customer, DateTime.UtcNow));
+            await context.SaveChangesAsync();
+        });
+    }
+
+    [Fact]
+    public async Task SeveralUsersWithoutEmail_AreAllowed()
+    {
+        await using (var context = _db.CreateContext())
+        {
+            context.Users.Add(new User("No Email One", null, "01000000101", "hash", Role.Customer, DateTime.UtcNow));
+            context.Users.Add(new User("No Email Two", null, "01000000102", "hash", Role.Customer, DateTime.UtcNow));
+            await context.SaveChangesAsync();
+        }
+
+        await using var check = _db.CreateContext();
+        (await check.Users.CountAsync(user => user.Email == null)).ShouldBe(2);
+    }
+
+    [Fact]
     public async Task DuplicateCategorySlug_IsRejected()
     {
         await ShouldBeRejectedAsync(async () =>

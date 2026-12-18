@@ -62,7 +62,7 @@ public class LogoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFactor
     {
         var expired = await _client.RegisterNewCustomerAsync();
         factory.Time.Advance(TimeSpan.FromDays(7));
-        var fresh = await _client.LoginOkAsync(expired.User.Email);
+        var fresh = await _client.LoginOkAsync(expired.User.Phone);
 
         (await _client.LogoutAsync(expired.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _client.RefreshAsync(fresh.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -91,7 +91,7 @@ public class LogoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFactor
     private async Task<(AuthBody First, AuthBody Second)> TwoDevicesAsync()
     {
         var first = await _client.RegisterNewCustomerAsync();
-        var second = await _client.LoginOkAsync(first.User.Email);
+        var second = await _client.LoginOkAsync(first.User.Phone);
         return (first, second);
     }
 }

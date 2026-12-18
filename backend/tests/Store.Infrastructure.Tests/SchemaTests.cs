@@ -23,7 +23,7 @@ public class SchemaTests : IAsyncLifetime
     // data-model.md "Requirement mapping": FR-003 and FR-004.
     private static readonly string[] ExpectedUniqueIndexes =
     [
-        "IX_Users_Email", "IX_Categories_Slug", "IX_Products_Slug", "IX_Colors_Name", "IX_Sizes_Name",
+        "IX_Users_Email", "IX_Users_Phone", "IX_Categories_Slug", "IX_Products_Slug", "IX_Colors_Name", "IX_Sizes_Name",
         "IX_ProductVariants_Sku", "IX_Orders_OrderNumber", "IX_ProductVariants_ProductId_ColorId_SizeId",
         "IX_CartItems_UserId_ProductVariantId", "IX_OrderItems_OrderId_ProductVariantId",
         "IX_RefreshTokens_TokenHash"

@@ -33,10 +33,10 @@ public static class ShoppingClient
     }
 
     public static Task<HttpClient> LoginDemoCustomerAsync(this StoreApiFactory factory) =>
-        LoginAsync(factory, "customer@store.local", StoreApiFactory.CustomerPassword);
+        LoginAsync(factory, AuthClient.CustomerPhone, StoreApiFactory.CustomerPassword);
 
     public static Task<HttpClient> LoginAdminAsync(this StoreApiFactory factory) =>
-        LoginAsync(factory, "admin@store.local", StoreApiFactory.AdminPassword);
+        LoginAsync(factory, AuthClient.AdminPhone, StoreApiFactory.AdminPassword);
 
     public static async Task<int> VariantIdAsync(this StoreApiFactory factory, string sku)
     {
@@ -56,10 +56,10 @@ public static class ShoppingClient
     public static Task<HttpResponseMessage> CheckoutAsync(this HttpClient client, object? shipping = null) =>
         client.PostAsJsonAsync("/api/orders", shipping ?? ValidShipping);
 
-    private static async Task<HttpClient> LoginAsync(StoreApiFactory factory, string email, string password)
+    private static async Task<HttpClient> LoginAsync(StoreApiFactory factory, string phone, string password)
     {
         using var anonymous = factory.CreateClient();
-        var auth = await anonymous.LoginOkAsync(email, password);
+        var auth = await anonymous.LoginOkAsync(phone, password);
         return factory.CreateAuthorizedClient(auth.AccessToken);
     }
 }

@@ -30,6 +30,7 @@ public class AdminOrderTests(StoreApiFactory factory) : IClassFixture<StoreApiFa
         newest.Status.ShouldBe("Pending");
         newest.CustomerName.ShouldBe("Demo Customer");
         newest.CustomerEmail.ShouldBe("customer@store.local");
+        newest.CustomerPhone.ShouldBe(AuthClient.CustomerPhone);
         newest.ItemCount.ShouldBe(1);
         newest.Total.ShouldBe(750m);
         newest.CreatedAt.ShouldBe(MutableTimeProvider.SeedTime.UtcDateTime);
@@ -66,7 +67,10 @@ public class AdminOrderTests(StoreApiFactory factory) : IClassFixture<StoreApiFa
     [InlineData("ORD-000", new[] { "ORD-0008", "ORD-0007", "ORD-0006", "ORD-0005", "ORD-0004", "ORD-0003", "ORD-0002", "ORD-0001" })]
     [InlineData("  CUSTOMER@store ", new[] { "ORD-0008", "ORD-0007", "ORD-0006", "ORD-0005", "ORD-0004", "ORD-0003", "ORD-0002", "ORD-0001" })]
     [InlineData("nobody@example.com", new string[0])]
-    public async Task Search_MatchesOrderNumberOrCustomerEmail(string search, string[] expected)
+    [InlineData(" 01000000002 ", new[] { "ORD-0008", "ORD-0007", "ORD-0006", "ORD-0005", "ORD-0004", "ORD-0003", "ORD-0002", "ORD-0001" })]
+    [InlineData("0000002", new[] { "ORD-0008", "ORD-0007", "ORD-0006", "ORD-0005", "ORD-0004", "ORD-0003", "ORD-0002", "ORD-0001" })]
+    [InlineData("01099999999", new string[0])]
+    public async Task Search_MatchesOrderNumberCustomerEmailOrPhone(string search, string[] expected)
     {
         using var admin = await factory.LoginAdminAsync();
 

@@ -9,14 +9,15 @@ public sealed record AdminOrderSummaryBody(
     string OrderNumber,
     string Status,
     string CustomerName,
-    string CustomerEmail,
+    string? CustomerEmail,
+    string CustomerPhone,
     int ItemCount,
     decimal Total,
     DateTime CreatedAt);
 
 public sealed record AdminOrderPage(List<AdminOrderSummaryBody> Items, int Page, int PageSize, int TotalCount, int TotalPages);
 
-public sealed record AdminOrderCustomerBody(int Id, string FullName, string Email, string Phone);
+public sealed record AdminOrderCustomerBody(int Id, string FullName, string? Email, string Phone);
 
 public sealed record AdminOrderLineBody(
     int ProductVariantId,

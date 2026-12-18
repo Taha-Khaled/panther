@@ -16,11 +16,13 @@ using Store.Infrastructure.Tests.Fixtures;
 namespace Store.Infrastructure.Tests.Auth;
 
 /// <summary>
-/// Research R5: a registration that loses the race for an email (the other one is saved between
-/// the existence check and the save) returns 409, never a database error.
+/// Research R5: a registration that loses the race for a phone or an email (the other one is saved
+/// between the existence check and the save) returns 409, never a database error.
 /// </summary>
 public class RegisterRaceTests : IAsyncLifetime
 {
+    private const string LoserPhone = "+201000000000";
+
     private readonly TestDatabase _db = new();
     private readonly FixedTimeProvider _time = new(Seeders.SeedTime);
 
@@ -33,10 +35,23 @@ public class RegisterRaceTests : IAsyncLifetime
     public Task DisposeAsync() => _db.DisposeAsync();
 
     [Fact]
+    public async Task PhoneTakenBetweenCheckAndSave_ThrowsPhoneAlreadyExists()
+    {
+        await using var context = CreateContext(new InsertWinnerFirst(_db, LoserPhone, Email: null));
+
+        var error = await Should.ThrowAsync<ConflictException>(() => CreateService(context).RegisterAsync(Request(email: null)));
+
+        error.Code.ShouldBe(ErrorCodes.PhoneAlreadyExists);
+        await using var check = _db.CreateContext();
+        (await check.Users.SingleAsync()).FullName.ShouldBe("Race Winner");
+        (await check.RefreshTokens.CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task EmailTakenBetweenCheckAndSave_ThrowsEmailAlreadyExists()
     {
         const string email = "race@store.local";
-        await using var context = CreateContext(new InsertSameEmailFirst(_db, email));
+        await using var context = CreateContext(new InsertWinnerFirst(_db, "+201000000001", email));
 
         var error = await Should.ThrowAsync<ConflictException>(() => CreateService(context).RegisterAsync(Request(email)));
 
@@ -72,14 +87,15 @@ public class RegisterRaceTests : IAsyncLifetime
             _time,
             NullLogger<AuthService>.Instance);
 
-    private static RegisterRequest Request(string email) => new("Race Loser", email, "+201000000000", "Valid#Pass1");
+    private static RegisterRequest Request(string? email) =>
+        new(FullName: "Race Loser", Phone: LoserPhone, Email: email, Password: "Valid#Pass1");
 
     private static bool AddsUser(DbContextEventData eventData) =>
         eventData.Context is { } context
         && context.ChangeTracker.Entries<User>().Any(entry => entry.State == EntityState.Added);
 
-    /// <summary>Saves the same email through another context right before the service's save.</summary>
-    private sealed class InsertSameEmailFirst(TestDatabase db, string email) : SaveChangesInterceptor
+    /// <summary>Saves the winning account through another context right before the service saves.</summary>
+    private sealed class InsertWinnerFirst(TestDatabase db, string Phone, string? Email) : SaveChangesInterceptor
     {
         private bool _inserted;
 
@@ -95,13 +111,13 @@ public class RegisterRaceTests : IAsyncLifetime
 
             _inserted = true;
             await using var other = db.CreateContext();
-            other.Users.Add(new User("Race Winner", email, "+201000000001", "winner-hash", Role.Customer, DateTime.UtcNow));
+            other.Users.Add(new User("Race Winner", Email, Phone, "winner-hash", Role.Customer, DateTime.UtcNow));
             await other.SaveChangesAsync(cancellationToken);
             return result;
         }
     }
 
-    /// <summary>A save failure that has nothing to do with the email.</summary>
+    /// <summary>A save failure that has nothing to do with the phone or email.</summary>
     private sealed class FailUserSave : SaveChangesInterceptor
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
@@ -109,7 +125,7 @@ public class RegisterRaceTests : IAsyncLifetime
             InterceptionResult<int> result,
             CancellationToken cancellationToken = default) =>
             AddsUser(eventData)
-                ? throw new DbUpdateException("Simulated failure unrelated to the email.")
+                ? throw new DbUpdateException("Simulated failure unrelated to the phone or email.")
                 : ValueTask.FromResult(result);
     }
 }

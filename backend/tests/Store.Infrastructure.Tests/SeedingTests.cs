@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Store.Domain.Entities;
@@ -243,6 +244,26 @@ public class SeedingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Seed_AdminPhoneAlreadyRegistered_SkipsAdminInsteadOfBreakingTheUniquePhone()
+    {
+        await using (var context = _db.CreateContext())
+        {
+            context.Users.Add(new User("Phone Owner", null, "01000000001", "owner-hash", Role.Customer, DateTime.UtcNow));
+            await context.SaveChangesAsync();
+        }
+
+        await using (var accounts = _db.CreateContext())
+        {
+            await Seeders.CreateAccountSeeder(accounts, Seeders.DefaultOptions()).SeedAsync();
+        }
+
+        await using var check = _db.CreateContext();
+        (await check.Users.CountAsync()).ShouldBe(2);
+        (await check.Users.SingleAsync(u => u.Phone == "01000000001")).FullName.ShouldBe("Phone Owner");
+        (await check.Users.AnyAsync(u => u.Email == "admin@store.local")).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Seed_TwoFreshDatabases_ProduceIdenticalStock()
     {
         var other = new TestDatabase();
@@ -268,18 +289,57 @@ public class SeedingTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Seed_ExistingCategorySlugWithoutProducts_RollsBackWholeCatalogGroup()
+    public async Task Seed_CategoriesExistWithoutProducts_SkipsCatalogGroup()
     {
+        // A store whose products were cleared on purpose keeps its categories: restarting must not
+        // bring the demo catalog back.
         await using (var context = _db.CreateContext())
         {
             context.Categories.Add(new Category("Men", "men", null));
             await context.SaveChangesAsync();
         }
 
-        await Should.ThrowAsync<DbUpdateException>(() => SeedAsync(Seeders.DefaultOptions()));
+        await SeedAsync(Seeders.DefaultOptions());
 
-        var counts = await CountRowsAsync();
-        counts.ShouldBe(new RowCounts(2, 1, 0, 0, 0, 0, 0));
+        (await CountRowsAsync()).ShouldBe(new RowCounts(2, 1, 0, 0, 0, 0, 0));
+    }
+
+    [Fact]
+    public async Task Seed_ClearedCatalog_StaysEmptyOnTheNextRun()
+    {
+        await SeedAsync(Seeders.DefaultOptions());
+        await using (var context = _db.CreateContext())
+        {
+            await context.Orders.ExecuteDeleteAsync();
+            await context.Products.ExecuteDeleteAsync();
+        }
+
+        await SeedAsync(Seeders.DefaultOptions());
+
+        (await CountRowsAsync()).ShouldBe(new RowCounts(2, 12, 0, 0, 0, 0, 0));
+    }
+
+    [Fact]
+    public async Task Seed_FailureInsideCatalogGroup_RollsBackWholeCatalogGroup()
+    {
+        await using (var accounts = _db.CreateContext())
+        {
+            await Seeders.CreateAccountSeeder(accounts, Seeders.DefaultOptions()).SeedAsync();
+        }
+
+        var failingProductSave = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(_db.ConnectionString)
+            .AddInterceptors(new FailProductSave())
+            .Options;
+
+        await using (var context = new AppDbContext(failingProductSave))
+        {
+            await Should.ThrowAsync<DbUpdateException>(
+                () => Seeders.CreateCatalogSeeder(context, Seeders.DefaultOptions()).SeedAsync());
+        }
+
+        // The categories saved before the failure are rolled back too.
+        (await CountRowsAsync()).ShouldBe(new RowCounts(2, 0, 0, 0, 0, 0, 0));
     }
 
     [Fact]
@@ -360,6 +420,18 @@ public class SeedingTests : IAsyncLifetime
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    /// <summary>Fails the first save that adds a product, after the catalog seeder has saved its categories.</summary>
+    private sealed class FailProductSave : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default) =>
+            eventData.Context?.ChangeTracker.Entries<Product>().Any(entry => entry.State == EntityState.Added) == true
+                ? throw new DbUpdateException("Simulated failure while saving the seed products.")
+                : ValueTask.FromResult(result);
     }
 
     private async Task SeedAsync(SeedOptions options, ListLogger<CatalogSeeder>? logger = null)

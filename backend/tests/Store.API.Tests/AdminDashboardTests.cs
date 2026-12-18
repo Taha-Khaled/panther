@@ -183,7 +183,7 @@ public class AdminDashboardThresholdTests(StoreApiFactory factory) : IClassFixtu
     {
         using var withThreshold1 = factory.WithWebHostBuilder(builder => builder.UseSetting("Shop:LowStockThreshold", "1"));
         using var anonymous = withThreshold1.CreateClient();
-        var auth = await anonymous.LoginOkAsync("admin@store.local", StoreApiFactory.AdminPassword);
+        var auth = await anonymous.LoginOkAsync(AuthClient.AdminPhone, StoreApiFactory.AdminPassword);
         using var admin = withThreshold1.CreateClient();
         admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
 
