@@ -47,7 +47,7 @@ export function CancelOrderButton({ orderId, orderNumber, canCancel }: Readonly<
       {canCancel && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" disabled={pending}>
+            <Button variant="destructive" loading={pending}>
               {pending ? t.orders.cancelling : t.orders.cancel}
             </Button>
           </AlertDialogTrigger>

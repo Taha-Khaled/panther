@@ -69,8 +69,8 @@ public class CartAvailabilityTests(StoreApiFactory factory) : IClassFixture<Stor
         reduced.Quantity.ShouldBe(3);
         cart.Items.Single(item => item.ProductName == "High Waist Jeans").Status.ShouldBe("available");
         cart.Subtotal.ShouldBe(1050m);
-        cart.ShippingFee.ShouldBe(50m);
-        cart.Total.ShouldBe(1100m);
+        cart.ShippingFee.ShouldBe(0m); // chosen at checkout with the governorate
+        cart.Total.ShouldBe(1050m);
         cart.CanCheckout.ShouldBeFalse();
     }
 

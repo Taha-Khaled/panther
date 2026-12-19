@@ -7,12 +7,13 @@ import { getCart } from '@/lib/api/cart'
 import type { I18n } from '@/i18n/format'
 import { getI18n } from '@/i18n/server'
 import { friendlyMessage } from '@/lib/api/error-messages'
-import { type ApiError, isApiError } from '@/lib/api/errors'
+import { isApiError } from '@/lib/api/errors'
 import { cancelOrder, placeOrder } from '@/lib/api/orders'
 import type { ActionResult } from '@/lib/cart/actions'
 import type { CartChangedDetails, CartItem, CartLineStatus, OrderDetails } from '@/lib/api/types'
-import { CHECKOUT_FIELDS, type CheckoutField, createCheckoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
-import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
+import { type CheckoutField, createCheckoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
+import { type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
+import { checkoutValidationFailure } from './checkout-failure'
 
 // Checkout (specs/006-frontend-shopping/contracts/server-actions.md "placeOrderAction"; research R9).
 // The order is created from the customer's server cart; the API checks stock and prevents double
@@ -30,7 +31,8 @@ export interface ChangedItem {
 export type PlaceOrderFailure =
   | { ok: false; fieldErrors: FieldErrors<CheckoutField> }
   | { ok: false; formError: string }
-  | { ok: false; changedItems: ChangedItem[] }
+  /** `adjusted`: the guest cart was already changed to what can be bought. */
+  | { ok: false; changedItems: ChangedItem[]; adjusted?: boolean }
 
 const CHECKOUT_PATH = '/checkout'
 
@@ -51,8 +53,8 @@ async function currentLines(): Promise<CartItem[]> {
 async function changedItems(details: unknown, i18n: I18n): Promise<ChangedItem[]> {
   const reported = (details as Partial<CartChangedDetails> | undefined)?.items ?? []
   const lines = await currentLines()
-  return reported.map(({ itemId, status, maxQuantity }) => {
-    const line = lines.find((l) => l.itemId === itemId)
+  return reported.map(({ itemId, variantId, status, maxQuantity }) => {
+    const line = lines.find((l) => (itemId === null || itemId === undefined ? l.variantId === variantId : l.itemId === itemId))
     return {
       name: line?.productName ?? i18n.t.common.anItem,
       colorName: line?.colorName ?? null,
@@ -61,14 +63,6 @@ async function changedItems(details: unknown, i18n: I18n): Promise<ChangedItem[]
       maxQuantity,
     }
   })
-}
-
-/** The API's own field messages are English: in another language a translated one replaces them. */
-function validationFailure(error: ApiError, i18n: I18n): PlaceOrderFailure {
-  const replacement = i18n.locale === 'en' ? undefined : i18n.t.validation.invalidField
-  const fieldErrors = apiFieldErrors(error.fieldErrors, CHECKOUT_FIELDS, replacement)
-  if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
-  return { ok: false, formError: friendlyMessage(error.code, i18n.t.errors) }
 }
 
 async function checkoutFailure(error: unknown, i18n: I18n): Promise<PlaceOrderFailure> {
@@ -80,7 +74,7 @@ async function checkoutFailure(error: unknown, i18n: I18n): Promise<PlaceOrderFa
     redirect('/cart?notice=empty')
   }
   if (error.code === 'cartChanged') return { ok: false, changedItems: await changedItems(error.details, i18n) }
-  if (error.code === 'validationFailed') return validationFailure(error, i18n)
+  if (error.code === 'validationFailed') return checkoutValidationFailure(error, i18n)
   // checkoutConflict → "Please try again."; anything else → the generic message.
   return { ok: false, formError: friendlyMessage(error.code, i18n.t.errors) }
 }

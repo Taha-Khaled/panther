@@ -3,8 +3,9 @@
 import { type FormEvent, useRef, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/i18n/client'
 import { updateStockAction } from '@/lib/admin/variants/actions'
-import { MAX_STOCK, stockSchema } from '@/lib/admin/variants/schema'
+import { MAX_STOCK, variantSchemas } from '@/lib/admin/variants/schema'
 
 interface StockEditorProps {
   productId: number
@@ -37,19 +38,25 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
   const [conflict, setConflict] = useState<Conflict | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  // Which button started the save in progress: the form's Save or the conflict's "Apply anyway".
+  const [source, setSource] = useState<'form' | 'conflict'>('form')
   const saving = useRef(false)
   const inputId = `stock-${variantId}`
+  const { t, format } = useI18n()
+  const text = t.admin.variants
+  const variant = variantLabel
 
-  const save = (wanted: number, withVersion: string) => {
+  const save = (wanted: number, withVersion: string, from: 'form' | 'conflict' = 'form') => {
     if (saving.current) return
     saving.current = true
+    setSource(from)
     setError(null)
     startTransition(async () => {
       try {
         const result = await updateStockAction({ productId, variantId, stock: wanted, version: withVersion })
         if (result.ok) {
           setConflict(null)
-          onSaved(`Stock for ${variantLabel} saved: ${wanted}.`)
+          onSaved(format(text.stockSaved, { variant, stock: wanted }))
           return
         }
         if (result.conflict) {
@@ -67,7 +74,7 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const parsed = stockSchema.safeParse(value.trim() === '' ? Number.NaN : Number(value))
+    const parsed = variantSchemas(t.admin.validation).stock.safeParse(value.trim() === '' ? Number.NaN : Number(value))
     if (!parsed.success) {
       setError(parsed.error.issues[0].message)
       return
@@ -82,7 +89,7 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
 
   return (
     <div className="flex flex-col gap-2">
-      <form onSubmit={onSubmit} noValidate className="flex items-center gap-2" aria-label={`Stock for ${variantLabel}`}>
+      <form onSubmit={onSubmit} noValidate className="flex items-center gap-2" aria-label={format(text.stockFor, { variant })}>
         <Input
           id={inputId}
           type="number"
@@ -91,15 +98,15 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
           max={MAX_STOCK}
           step={1}
           className="w-24"
-          aria-label={`Stock for ${variantLabel}`}
+          aria-label={format(text.stockFor, { variant })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           disabled={conflict !== null}
         />
-        <Button type="submit" variant="outline" size="sm" disabled={pending || conflict !== null}>
-          Save
+        <Button type="submit" variant="outline" size="sm" disabled={pending || conflict !== null} loading={pending && source === 'form'}>
+          {t.admin.common.save}
         </Button>
       </form>
       {error && (
@@ -109,13 +116,13 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
       )}
       {conflict && (
         <div role="alert" className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm">
-          <p>Stock changed to {conflict.currentStock} since you opened this page.</p>
+          <p>{format(text.stockChanged, { stock: conflict.currentStock })}</p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={pending} onClick={() => save(conflict.wanted, token)}>
-              Apply {conflict.wanted} anyway
+            <Button size="sm" disabled={pending} loading={pending && source === 'conflict'} onClick={() => save(conflict.wanted, token, 'conflict')}>
+              {format(text.applyAnyway, { count: conflict.wanted })}
             </Button>
             <Button size="sm" variant="outline" disabled={pending} onClick={() => keep(conflict.currentStock)}>
-              Keep {conflict.currentStock}
+              {format(text.keepCurrent, { count: conflict.currentStock })}
             </Button>
           </div>
         </div>

@@ -10,6 +10,10 @@ import { server } from '../msw/server'
 
 let jar = createCookieJar()
 vi.mock('next/headers', () => ({ cookies: async () => jar }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}))
 
 beforeEach(() => {
   jar = createCookieJar()

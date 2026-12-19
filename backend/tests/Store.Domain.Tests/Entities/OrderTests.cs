@@ -92,6 +92,96 @@ public class OrderTests
         Should.Throw<DomainException>(() => Order.CreatePending(orderNumber, 5, Shipping, items, shippingFee, CreatedAt));
     }
 
+    [Fact]
+    public void CreatePending_IsACustomerOrder_WithTheGovernorateAndNoGuestToken()
+    {
+        var order = Order.CreatePending("ORD-1004", 5, GovernorateShipping, [Item()], 65m, CreatedAt);
+
+        order.UserId.ShouldBe(5);
+        order.IsGuest.ShouldBeFalse();
+        order.GuestAccessToken.ShouldBeNull();
+        order.GovernorateId.ShouldBe(2);
+        order.City.ShouldBe("الجيزة");
+        order.ShippingFee.ShouldBe(65m);
+        order.Total.ShouldBe(365m);
+    }
+
+    [Fact]
+    public void CreateHistorical_HasNoGovernorateAndNoGuestToken()
+    {
+        var order = CreateDeliveredOrder([]);
+
+        order.GovernorateId.ShouldBeNull();
+        order.GuestAccessToken.ShouldBeNull();
+        order.IsGuest.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void CreateGuestPending_IsPendingWithoutUser_AndKeepsTheToken()
+    {
+        var now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
+        var top = new OrderItem(87, "Basic Ribbed Top", "White", "S", 300m, 2);
+
+        var order = Order.CreateGuestPending("ORD-1005", GuestToken, GovernorateShipping, [top], 40m, now);
+
+        order.OrderNumber.ShouldBe("ORD-1005");
+        order.UserId.ShouldBeNull();
+        order.IsGuest.ShouldBeTrue();
+        order.GuestAccessToken.ShouldBe(GuestToken);
+        order.Status.ShouldBe(OrderStatus.Pending);
+        order.Subtotal.ShouldBe(600m);
+        order.ShippingFee.ShouldBe(40m);
+        order.Total.ShouldBe(640m);
+        order.GovernorateId.ShouldBe(2);
+        order.City.ShouldBe("الجيزة");
+        order.CreatedAt.ShouldBe(now);
+        order.UpdatedAt.ShouldBe(now);
+        order.Items.ShouldBe([top]);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("short-token")]
+    [InlineData("0123456789abcdef0123456789abcde")] // 31 characters
+    public void CreateGuestPending_TokenMissingOrTooShort_Throws(string token)
+    {
+        Should.Throw<DomainException>(() => Order.CreateGuestPending("ORD-1006", token, GovernorateShipping, [Item()], 50m, CreatedAt));
+    }
+
+    [Fact]
+    public void CreateGuestPending_TokenOfMinimumLength_IsAccepted()
+    {
+        var token = new string('a', Order.MinGuestAccessTokenLength);
+
+        Order.CreateGuestPending("ORD-1007", token, GovernorateShipping, [Item()], 50m, CreatedAt).GuestAccessToken.ShouldBe(token);
+    }
+
+    [Theory]
+    [InlineData("", 1, 50)]
+    [InlineData("ORD-1008", 0, 50)]
+    [InlineData("ORD-1008", 1, -1)]
+    public void CreateGuestPending_InvalidOrder_Throws(string orderNumber, int itemCount, int shippingFee)
+    {
+        var items = Enumerable.Range(0, itemCount).Select(_ => Item()).ToList();
+
+        Should.Throw<DomainException>(() => Order.CreateGuestPending(orderNumber, GuestToken, GovernorateShipping, items, shippingFee, CreatedAt));
+    }
+
+    [Fact]
+    public void GuestOrder_FollowsTheSameStatusTransitions()
+    {
+        var order = Order.CreateGuestPending("ORD-1009", GuestToken, GovernorateShipping, [Item()], 50m, CreatedAt);
+        var later = CreatedAt.AddHours(1);
+
+        order.Confirm(later);
+        order.Ship(later);
+        order.Deliver(later);
+
+        order.Status.ShouldBe(OrderStatus.Delivered);
+        Should.Throw<DomainException>(() => order.Cancel(later));
+    }
+
     [Theory]
     [InlineData(OrderStatus.Pending)]
     [InlineData(OrderStatus.Confirmed)]
@@ -225,6 +315,11 @@ public class OrderTests
     }
 
     private static readonly ShippingDetails Shipping =new("Test Customer", "+201000000000", "Giza", "5 Nile Street", "Ring twice");
+
+    private static readonly ShippingDetails GovernorateShipping =
+        new("Guest Buyer", "01000000005", "الجيزة", "5 Nile Street", null, GovernorateId: 2);
+
+    private const string GuestToken = "Qm9vdHN0cmFwLWd1ZXN0LXRva2VuLTAxMjM0NTY3ODk";
 
     private static OrderItem Item() => new(87, "Basic Ribbed Top", "White", "S", 300m, 1);
 

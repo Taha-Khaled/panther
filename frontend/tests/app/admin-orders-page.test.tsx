@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminOrdersPage, { metadata } from '@/app/admin/orders/page'
+import AdminOrdersPage, { generateMetadata } from '@/app/admin/orders/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminOrder } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
@@ -53,7 +53,7 @@ describe('admin orders page (US5)', () => {
   it('lists every order newest first with Cairo dates and EGP totals (AC 10, AC 11)', async () => {
     const seen = captureOrdersQuery()
     render(await page())
-    expect(metadata.title).toBe('Orders')
+    expect((await generateMetadata()).title).toBe('Orders')
     expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeInTheDocument()
     expect(Object.fromEntries(seen.params!)).toEqual({ page: '1', pageSize: '20' })
     expect(orderNumbers()).toEqual(['ORD-0008', 'ORD-0009'])

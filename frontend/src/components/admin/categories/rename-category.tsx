@@ -4,8 +4,9 @@ import { type FormEvent, useState, useTransition } from 'react'
 import type { PanelMessage } from '@/components/admin/variants/variants-table'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/i18n/client'
 import { renameCategoryAction } from '@/lib/admin/categories/actions'
-import { categoryNameSchema } from '@/lib/admin/categories/schema'
+import { categorySchemas } from '@/lib/admin/categories/schema'
 
 interface RenameCategoryProps {
   categoryId: number
@@ -21,6 +22,8 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const inputId = `category-rename-${categoryId}`
+  const { t, format } = useI18n()
+  const text = t.admin.categories
 
   const close = () => {
     setOpen(false)
@@ -30,7 +33,7 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const parsed = categoryNameSchema.safeParse(value)
+    const parsed = categorySchemas(t.admin.validation).name.safeParse(value)
     if (!parsed.success) {
       setError(parsed.error.issues[0].message)
       return
@@ -40,7 +43,7 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
     startTransition(async () => {
       const result = await renameCategoryAction({ categoryId, name: parsed.data })
       if (result.ok) {
-        onResult({ kind: 'status', text: result.notice ?? `Renamed to ${parsed.data}.` })
+        onResult({ kind: 'status', text: result.notice ?? format(text.renamed, { name: parsed.data, slug }) })
         setOpen(false)
         return
       }
@@ -51,29 +54,29 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
 
   if (!open) {
     return (
-      <Button variant="outline" size="sm" aria-label={`Rename ${name}`} onClick={() => setOpen(true)}>
-        Rename
+      <Button variant="outline" size="sm" aria-label={format(text.renameLabel, { name })} onClick={() => setOpen(true)}>
+        {text.rename}
       </Button>
     )
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={`Rename ${name}`} className="flex flex-col gap-1.5">
+    <form onSubmit={onSubmit} noValidate aria-label={format(text.renameLabel, { name })} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <Input
           id={inputId}
           className="w-48"
-          aria-label={`New name for ${name}`}
+          aria-label={format(text.newNameFor, { name })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error ${inputId}-note` : `${inputId}-note`}
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-        <Button type="submit" size="sm" disabled={pending}>
-          Save
+        <Button type="submit" size="sm" loading={pending}>
+          {t.admin.common.save}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={close}>
-          Cancel
+        <Button type="button" variant="ghost" size="sm" onClick={close} disabled={pending}>
+          {t.admin.common.cancel}
         </Button>
       </div>
       {error && (
@@ -82,7 +85,7 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
         </p>
       )}
       <p id={`${inputId}-note`} className="text-sm text-muted-foreground">
-        The slug stays {slug}.
+        {format(text.slugStays, { slug })}
       </p>
     </form>
   )

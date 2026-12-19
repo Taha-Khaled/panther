@@ -5,6 +5,7 @@ import { setTestEnv } from './helpers/env'
 import { resetCallCounts } from './msw/handlers'
 import { server } from './msw/server'
 import { resetAdminState } from './msw/admin'
+import { resetGovernorateState } from './msw/governorates'
 import { resetShoppingState } from './msw/shopping'
 
 setTestEnv()
@@ -16,6 +17,7 @@ afterEach(() => {
   resetCallCounts()
   resetShoppingState()
   resetAdminState()
+  resetGovernorateState()
   if (typeof document !== 'undefined') {
     cleanup()
     // renderWithI18n sets the document's language and direction.

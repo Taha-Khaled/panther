@@ -3,7 +3,10 @@ using Store.Domain.Enums;
 
 namespace Store.Application.Orders.Responses;
 
-/// <summary>One row of the admin order list. <see cref="ItemCount"/> is the number of order lines.</summary>
+/// <summary>
+/// One row of the admin order list. <see cref="ItemCount"/> is the number of order lines. For a
+/// guest order (<see cref="IsGuest"/>) the name and phone are the shipping ones and the email is null.
+/// </summary>
 public sealed record AdminOrderSummaryResponse(
     int Id,
     string OrderNumber,
@@ -11,6 +14,7 @@ public sealed record AdminOrderSummaryResponse(
     string CustomerName,
     string? CustomerEmail,
     string CustomerPhone,
+    bool IsGuest,
     int ItemCount,
     decimal Total,
     DateTime CreatedAt);

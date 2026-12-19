@@ -42,4 +42,8 @@ public static class ErrorCodes
     public const string ImageConflict = "imageConflict";
     public const string CategoryInUse = "categoryInUse";
     public const string InvalidStatusTransition = "invalidStatusTransition";
+
+    // Guest checkout and governorates
+    public const string GovernorateNotFound = "governorateNotFound";
+    public const string TooManyRequests = "tooManyRequests";
 }

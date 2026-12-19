@@ -15,7 +15,10 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/client'
+import { interpolate } from '@/i18n/format'
 import type { AdminActionFailure } from '@/lib/admin/action-result'
+import { type AdminText, EN_ADMIN } from '@/lib/admin/i18n'
 import { setProductStatusAction } from '@/lib/admin/products/actions'
 
 interface StatusPanelProps {
@@ -27,9 +30,12 @@ interface StatusPanelProps {
 type Message = { kind: 'status' | 'alert'; text: string; missing?: string }
 
 /** "It has no variants and no images yet." for a `productNotReady` result (FR-014). */
-export function missingText(missing: NonNullable<AdminActionFailure['missing']>): string | undefined {
-  const parts = [missing.variants && 'no variants', missing.images && 'no images'].filter(Boolean)
-  return parts.length > 0 ? `It has ${parts.join(' and ')} yet.` : undefined
+export function missingText(
+  missing: NonNullable<AdminActionFailure['missing']>,
+  m: AdminText['status'] = EN_ADMIN.status,
+): string | undefined {
+  const parts = [missing.variants && m.noVariants, missing.images && m.noImages].filter(Boolean)
+  return parts.length > 0 ? interpolate(m.missing, { parts: parts.join(m.and) }) : undefined
 }
 
 /**
@@ -39,6 +45,8 @@ export function missingText(missing: NonNullable<AdminActionFailure['missing']>)
 export function StatusPanel({ productId, productName, isActive }: Readonly<StatusPanelProps>) {
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<Message | null>(null)
+  const { t, format } = useI18n()
+  const text = t.admin.status
 
   const change = (active: boolean) => {
     setMessage(null)
@@ -48,7 +56,7 @@ export function StatusPanel({ productId, productName, isActive }: Readonly<Statu
         setMessage(result.notice ? { kind: 'status', text: result.notice } : null)
         return
       }
-      setMessage({ kind: 'alert', text: result.message, missing: result.missing && missingText(result.missing) })
+      setMessage({ kind: 'alert', text: result.message, missing: result.missing && missingText(result.missing, text) })
     })
   }
 
@@ -56,36 +64,32 @@ export function StatusPanel({ productId, productName, isActive }: Readonly<Statu
     <section aria-labelledby="product-status" className="flex flex-col gap-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="product-status" className="font-semibold">
-          Status
+          {text.title}
         </h2>
-        <Badge variant={isActive ? 'default' : 'outline'}>{isActive ? 'Active' : 'Inactive'}</Badge>
+        <Badge variant={isActive ? 'default' : 'outline'}>{isActive ? t.admin.common.active : t.admin.common.inactive}</Badge>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {isActive ? 'Customers can find and buy this product.' : 'This product is hidden from the store.'}
-      </p>
+      <p className="text-sm text-muted-foreground">{isActive ? text.activeHint : text.inactiveHint}</p>
       {isActive ? (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="outline" className="self-start" disabled={pending}>
-              Deactivate
+            <Button variant="outline" className="self-start" loading={pending}>
+              {text.deactivate}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Deactivate {productName}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                It disappears from the store at once. Customers can&apos;t find or buy it until you activate it again.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{format(text.deactivateTitle, { name: productName })}</AlertDialogTitle>
+              <AlertDialogDescription>{text.deactivateBody}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep it active</AlertDialogCancel>
-              <AlertDialogAction onClick={() => change(false)}>Deactivate</AlertDialogAction>
+              <AlertDialogCancel>{text.keepActive}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => change(false)}>{text.deactivate}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       ) : (
-        <Button className="self-start" disabled={pending} onClick={() => change(true)}>
-          Activate
+        <Button className="self-start" loading={pending} onClick={() => change(true)}>
+          {text.activate}
         </Button>
       )}
       {message && (

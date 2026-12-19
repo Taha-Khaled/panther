@@ -10,8 +10,9 @@ import { NativeSelect } from '@/components/admin/native-select'
 import { Notice } from '@/components/admin/notice'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { useI18n } from '@/i18n/client'
 import { createCategoryAction } from '@/lib/admin/categories/actions'
-import { type CategoryCreateValues, categoryCreateSchema } from '@/lib/admin/categories/schema'
+import { type CategoryCreateValues, type categoryCreateSchema, categorySchemas } from '@/lib/admin/categories/schema'
 import { childCategorySlug, slugify } from '@/lib/admin/slugify'
 import type { Lookups } from '@/lib/api/admin/types'
 
@@ -28,8 +29,10 @@ const toParentId = (value: unknown) => (value === '' || value === null || value 
 
 /** The slug the API will make: `slugify(name)`, or `<parent slug>-<slugify(name)>` for a child (R10). */
 function SlugPreview({ name, parentSlug }: Readonly<{ name: string; parentSlug: string | undefined }>) {
+  const { t, format } = useI18n()
   const slug = parentSlug === undefined ? slugify(name) : childCategorySlug(parentSlug, name)
-  return <p className="text-sm text-muted-foreground">{slug ? `Slug: ${slug}` : 'The slug is made from the name.'}</p>
+  const text = t.admin.categories
+  return <p className="text-sm text-muted-foreground">{slug ? format(text.slugPreview, { slug }) : text.slugFromName}</p>
 }
 
 /** A new top-level category, or a child under a top-level one (spec FR-024). */
@@ -38,6 +41,8 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const submitting = useRef(false)
+  const { t } = useI18n()
+  const text = t.admin.categories
   const {
     register,
     handleSubmit,
@@ -46,7 +51,7 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
     control,
     formState: { errors },
   } = useForm<CategoryCreateValues, unknown, CategoryCreateOutput>({
-    resolver: zodResolver(categoryCreateSchema),
+    resolver: zodResolver(categorySchemas(t.admin.validation).create),
     defaultValues: { name: '', parentId: null },
   })
   const [name, parentId] = useWatch({ control, name: ['name', 'parentId'] })
@@ -79,19 +84,19 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(create)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="New category" className="flex max-w-xl flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate aria-label={text.newCategory} className="flex max-w-xl flex-col gap-4">
       <FormError message={formError} />
       {notice && <Notice kind="status">{notice}</Notice>}
-      <FormField id="category-name" label="Name" error={errors.name?.message} {...register('name')} />
+      <FormField id="category-name" label={text.name} error={errors.name?.message} {...register('name')} />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="category-parent">Parent</Label>
+        <Label htmlFor="category-parent">{text.parent}</Label>
         <NativeSelect
           id="category-parent"
           aria-invalid={errors.parentId ? true : undefined}
           aria-describedby={errors.parentId ? 'category-parent-error' : undefined}
           {...register('parentId', { setValueAs: toParentId })}
         >
-          <option value="">None</option>
+          <option value="">{text.noParent}</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
@@ -105,8 +110,8 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
         )}
       </div>
       <SlugPreview name={name ?? ''} parentSlug={parentSlug} />
-      <Button type="submit" className="self-start" disabled={pending}>
-        Create category
+      <Button type="submit" className="self-start" loading={pending}>
+        {text.create}
       </Button>
     </form>
   )

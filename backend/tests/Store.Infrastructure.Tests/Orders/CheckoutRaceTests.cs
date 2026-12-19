@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Shouldly;
 using Store.Application.Common;
 using Store.Application.Common.Errors;
@@ -26,7 +25,7 @@ public class CheckoutRaceTests : IAsyncLifetime
     private const string RibbedTopWhiteS = "WTP-009-WHT-S"; // stock 20, price 300
     private const string CottonTeeBlackM = "MTS-001-BLK-M"; // stock 1
 
-    private static readonly PlaceOrderRequest Shipping = new("Demo Customer", "+201000000002", "Cairo", "12 Tahrir Street", null);
+    private static readonly PlaceOrderRequest Shipping = new("Demo Customer", "+201000000002", 1, "12 Tahrir Street", null);
 
     private readonly TestDatabase _db = new();
     private readonly FixedTimeProvider _time = new(Seeders.SeedTime);
@@ -95,6 +94,72 @@ public class CheckoutRaceTests : IAsyncLifetime
         (await check.CartItems.CountAsync(line => line.UserId == _userId)).ShouldBe(1);
     }
 
+    [Fact]
+    public async Task Guest_OneConflict_RetryReadsTheNewStock_AndPlacesTheOrder()
+    {
+        var variantId = await VariantIdAsync(RibbedTopWhiteS);
+        var interceptor = new OtherBuyerFirst(_db, variantId, unitsTaken: 1, times: 1);
+        await using var context = CreateContext(interceptor);
+
+        var order = await CreateGuestService(context).CheckoutAsync(GuestRequest(variantId, 2));
+
+        interceptor.Fired.ShouldBe(1);
+        order.Items.ShouldHaveSingleItem().Quantity.ShouldBe(2);
+        order.AccessToken.Length.ShouldBe(43);
+        (await StockAsync(variantId)).ShouldBe(20 - 1 - 2);
+        await using var check = _db.CreateContext();
+        var saved = await check.Orders.SingleAsync(candidate => candidate.OrderNumber == order.OrderNumber);
+        saved.UserId.ShouldBeNull();
+        saved.GuestAccessToken.ShouldBe(order.AccessToken);
+    }
+
+    [Fact]
+    public async Task Guest_EveryAttemptConflicts_Returns409CheckoutConflict_AndSavesNothing()
+    {
+        var variantId = await VariantIdAsync(RibbedTopWhiteS);
+        var interceptor = new OtherBuyerFirst(_db, variantId, unitsTaken: 1, times: ConcurrencyRetry.MaxAttempts);
+        await using var context = CreateContext(interceptor);
+        var ordersBefore = await OrderCountAsync();
+
+        var error = await Should.ThrowAsync<ConflictException>(() => CreateGuestService(context).CheckoutAsync(GuestRequest(variantId, 2)));
+
+        error.Code.ShouldBe(ErrorCodes.CheckoutConflict);
+        (await StockAsync(variantId)).ShouldBe(20 - ConcurrencyRetry.MaxAttempts);
+        (await OrderCountAsync()).ShouldBe(ordersBefore);
+    }
+
+    [Fact]
+    public async Task Guest_ConflictTakesTheLastUnit_RetryReturns409CartChanged()
+    {
+        var variantId = await VariantIdAsync(CottonTeeBlackM);
+        var interceptor = new OtherBuyerFirst(_db, variantId, unitsTaken: 1, times: 1);
+        await using var context = CreateContext(interceptor);
+        var ordersBefore = await OrderCountAsync();
+
+        var error = await Should.ThrowAsync<ConflictException>(() => CreateGuestService(context).CheckoutAsync(GuestRequest(variantId, 1)));
+
+        error.Code.ShouldBe(ErrorCodes.CartChanged);
+        (await StockAsync(variantId)).ShouldBe(0);
+        (await OrderCountAsync()).ShouldBe(ordersBefore);
+    }
+
+    private static GuestPlaceOrderRequest GuestRequest(int variantId, int quantity) =>
+        new("Guest Buyer", "01000000005", 1, "5 Nile Street, Giza", null, [new GuestOrderItemRequest(variantId, quantity)]);
+
+    private async Task<int> VariantIdAsync(string sku)
+    {
+        await using var setup = _db.CreateContext();
+        return await setup.ProductVariants.Where(variant => variant.Sku == sku).Select(variant => variant.Id).SingleAsync();
+    }
+
+    private GuestCheckoutService CreateGuestService(AppDbContext context) =>
+        new(
+            context,
+            new OrderNumberGenerator(context),
+            new GuestPlaceOrderRequestValidator(),
+            _time,
+            NullLogger<GuestCheckoutService>.Instance);
+
     private async Task<int> AddToCartAsync(string sku, int quantity)
     {
         await using var setup = _db.CreateContext();
@@ -127,7 +192,6 @@ public class CheckoutRaceTests : IAsyncLifetime
             context,
             new OrderNumberGenerator(context),
             new PlaceOrderRequestValidator(),
-            Options.Create(new ShopOptions()),
             _time,
             NullLogger<CheckoutService>.Instance);
 

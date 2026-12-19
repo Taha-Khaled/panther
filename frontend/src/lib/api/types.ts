@@ -140,7 +140,7 @@ export interface Cart {
   itemCount: number
   /** `available` lines only. */
   subtotal: number
-  /** 0 when the subtotal is 0. */
+  /** Always 0: shipping depends on the governorate chosen at checkout. */
   shippingFee: number
   total: number
   canCheckout: boolean
@@ -191,6 +191,9 @@ export interface OrderDetails {
   updatedAt: string
   shippingName: string
   shippingPhone: string
+  /** The governorate chosen at checkout; null only for orders placed before governorates existed. */
+  governorateId: number | null
+  /** The governorate's Arabic name as it was at checkout (a snapshot). */
   city: string
   addressLine: string
   notes: string | null
@@ -204,9 +207,27 @@ export interface OrderDetails {
 export interface PlaceOrderInput {
   shippingName: string
   shippingPhone: string
-  city: string
+  governorateId: number
   addressLine: string
   notes?: string
+}
+
+/** One of Egypt's governorates with its shipping fee (`GET /api/governorates`, in display order). */
+export interface Governorate {
+  id: number
+  nameEn: string
+  nameAr: string
+  shippingFee: number
+}
+
+/** `POST /api/orders/guest`: the shipping details and the visitor's cart lines. */
+export interface GuestOrderInput extends PlaceOrderInput {
+  items: { variantId: number; quantity: number }[]
+}
+
+/** A new guest order: its details plus the secret token that opens it again (`/order/{token}`). */
+export interface GuestOrderDetails extends OrderDetails {
+  accessToken: string
 }
 
 /** `details` of 409 `insufficientStock`. */
@@ -217,7 +238,8 @@ export interface InsufficientStockDetails {
 
 /** `details` of 409 `cartChanged`. */
 export interface CartChangedDetails {
-  items: { itemId: number; variantId: number; status: CartLineStatus; maxQuantity: number }[]
+  /** `itemId` is null for a guest order (its lines are not in a server cart). */
+  items: { itemId: number | null; variantId: number; status: CartLineStatus; maxQuantity: number }[]
 }
 
 export interface ApiErrorBody {

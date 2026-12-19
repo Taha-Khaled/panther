@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import type { ReactNode } from 'react'
 import { PixelEvent } from '@/components/analytics/meta-pixel'
-import { CartLines } from '@/components/cart/cart-lines'
-import { CartSummary } from '@/components/cart/cart-summary'
-import { CheckoutForm } from '@/components/checkout/checkout-form'
+import { CheckoutView } from '@/components/checkout/checkout-view'
+import { GuestCheckout } from '@/components/checkout/guest-checkout'
 import { getI18n } from '@/i18n/server'
+import { getGovernorates } from '@/lib/api/governorates'
 import { getSession } from '@/lib/auth/session'
 import { fromServerCart } from '@/lib/cart/cart-view'
 import { loadCartForPage } from '@/lib/cart/load-cart'
@@ -18,35 +19,34 @@ export async function generateMetadata(): Promise<Metadata> {
 const CHECKOUT_PATH = '/checkout'
 
 /**
- * Checkout for customers (spec FR-023–FR-027). The proxy already sends visitors to login and
- * admins to /admin; the page checks again. An empty cart, or one that cannot be checked out, goes
- * back to /cart with a message.
+ * Checkout for everyone but admins (the proxy sends them to /admin; the page checks again).
+ * Visitors order without an account from the browser's cart (guest checkout); customers from their
+ * server cart, which goes back to /cart with a message when it is empty or cannot be checked out.
+ * The governorate chosen in the form decides the shipping fee.
  */
 export default async function CheckoutPage() {
   const session = await getSession()
-  if (!session) redirect(`/login?returnUrl=${encodeURIComponent(CHECKOUT_PATH)}`)
-  if (session.user.role === 'Admin') redirect('/admin')
+  if (session?.user.role === 'Admin') redirect('/admin')
 
-  const [loaded, { t }] = await Promise.all([loadCartForPage(CHECKOUT_PATH), getI18n()])
+  const [governorates, { t }] = await Promise.all([getGovernorates(), getI18n()])
+  const page = (content: ReactNode) => (
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6">
+      <h1 className="text-2xl font-semibold">{t.checkout.title}</h1>
+      {content}
+    </section>
+  )
+
+  if (!session) return page(<GuestCheckout governorates={governorates} />)
+
+  const loaded = await loadCartForPage(CHECKOUT_PATH)
   const cart = fromServerCart(loaded, getConfig().imagesBaseUrl)
   if (cart.lines.length === 0) redirect('/cart?notice=empty')
   if (!cart.shipping?.canCheckout) redirect('/cart?notice=unavailable')
 
-  return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6">
-      <PixelEvent
-        event="InitiateCheckout"
-        params={{ value: loaded.total, currency: PIXEL_CURRENCY, num_items: cart.unitCount }}
-      />
-      <h1 className="text-2xl font-semibold">{t.checkout.title}</h1>
-      <div className="grid gap-8 md:grid-cols-[1fr_22rem]">
-        <CheckoutForm defaultName={session.user.fullName} />
-        <div className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">{t.checkout.yourOrder}</h2>
-          <CartLines lines={cart.lines} />
-          <CartSummary cart={cart} />
-        </div>
-      </div>
-    </section>
+  return page(
+    <>
+      <PixelEvent event="InitiateCheckout" params={{ value: loaded.subtotal, currency: PIXEL_CURRENCY, num_items: cart.unitCount }} />
+      <CheckoutView lines={cart.lines} subtotal={cart.subtotal} governorates={governorates} defaultName={session.user.fullName} />
+    </>,
   )
 }

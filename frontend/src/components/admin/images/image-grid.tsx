@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Notice } from '@/components/admin/notice'
 import type { PanelMessage } from '@/components/admin/variants/variants-table'
+import { useI18n } from '@/i18n/client'
 import { ImageCard, type ImageCardImage } from './image-card'
 import { ImageUploadForm } from './image-upload-form'
 
@@ -24,14 +25,12 @@ interface ImageGroup {
   images: GridImage[]
 }
 
-const NO_COLOR = 'No color'
-
 /** Groups by color in first-seen order, "No color" last; each group in display order. */
-function groupByColor(images: readonly GridImage[]): ImageGroup[] {
+function groupByColor(images: readonly GridImage[], noColor: string): ImageGroup[] {
   const groups = new Map<string, ImageGroup>()
   for (const image of images) {
     const key = image.colorId === null ? 'none' : String(image.colorId)
-    const group = groups.get(key) ?? { key, name: image.colorName ?? NO_COLOR, images: [] }
+    const group = groups.get(key) ?? { key, name: image.colorName ?? noColor, images: [] }
     group.images.push(image)
     groups.set(key, group)
   }
@@ -45,15 +44,17 @@ function groupByColor(images: readonly GridImage[]): ImageGroup[] {
  */
 export function ImageGrid({ productId, images, colors }: Readonly<ImageGridProps>) {
   const [message, setMessage] = useState<PanelMessage | null>(null)
+  const { t, format } = useI18n()
+  const text = t.admin.images
 
   return (
     <section aria-labelledby="product-images" className="flex flex-col gap-4">
       <h2 id="product-images" className="text-lg font-semibold">
-        Images
+        {text.title}
       </h2>
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
-      {images.length === 0 && <p className="text-sm text-muted-foreground">No images yet. Upload one below.</p>}
-      {groupByColor(images).map((group) => (
+      {images.length === 0 && <p className="text-sm text-muted-foreground">{text.none}</p>}
+      {groupByColor(images, t.admin.common.noColor).map((group) => (
         <section key={group.key} aria-labelledby={`image-group-${group.key}`} className="flex flex-col gap-2">
           <h3 id={`image-group-${group.key}`} className="font-medium">
             {group.name}
@@ -64,7 +65,7 @@ export function ImageGrid({ productId, images, colors }: Readonly<ImageGridProps
                 key={`${image.id}-${image.displayOrder}`}
                 productId={productId}
                 image={image}
-                label={`${group.name} image ${index + 1}`}
+                label={format(text.imageLabel, { color: group.name, index: index + 1 })}
                 onResult={setMessage}
               />
             ))}

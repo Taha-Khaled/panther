@@ -1,6 +1,7 @@
 'use client'
 
-import { ShoppingBag } from 'lucide-react'
+import { ShoppingBag, Zap } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n/client'
@@ -43,6 +44,8 @@ function guestMessage({ kind, limit }: AddResult, { t, format }: I18n): string {
 export function AddToCart({ mode, slug, product, variant, quantity }: Readonly<AddToCartProps>) {
   const [message, setMessage] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const [pendingButton, setPendingButton] = useState<'add' | 'order'>('add')
+  const router = useRouter()
   const i18n = useI18n()
   const { t } = i18n
   if (mode === 'none') return null
@@ -70,6 +73,7 @@ export function AddToCart({ mode, slug, product, variant, quantity }: Readonly<A
   const add = () => {
     if (!variant) return
     setMessage(null)
+    setPendingButton('add')
     if (mode === 'customer') {
       addForCustomer(variant.id)
       return
@@ -79,11 +83,45 @@ export function AddToCart({ mode, slug, product, variant, quantity }: Readonly<A
     setMessage(guestMessage(result, i18n))
   }
 
+  /** "Order now": adds to the cart like "Add to cart", then goes straight to checkout. */
+  const orderNow = () => {
+    if (!variant) return
+    setMessage(null)
+    setPendingButton('order')
+    const variantId = variant.id
+    if (mode === 'customer') {
+      startTransition(async () => {
+        const result = await addToCartAction({ variantId, quantity, returnPath: `/products/${slug}` })
+        if (!result.ok) {
+          setMessage(result.message)
+          return
+        }
+        trackAdded(quantity)
+        router.push('/checkout')
+      })
+      return
+    }
+    const result = addToGuestCart({ variantId, slug, quantity }, variant.maxQuantity)
+    if (result.kind === 'added') trackAdded(quantity)
+    // Already in the cart (at its limit or capped) still goes to checkout; a full cart cannot.
+    if (result.kind === 'cartFull') {
+      setMessage(guestMessage(result, i18n))
+      return
+    }
+    startTransition(() => router.push('/checkout'))
+  }
+
+  const busy = pending ? pendingButton : null
+
   return (
     <div className="flex flex-col gap-2">
-      <Button size="lg" className="h-11" disabled={!variant || pending} onClick={add}>
-        <ShoppingBag aria-hidden="true" />
+      <Button size="lg" className="h-11" disabled={!variant || pending} loading={busy === 'add'} onClick={add}>
+        {busy !== 'add' && <ShoppingBag aria-hidden="true" />}
         {t.product.addToCart}
+      </Button>
+      <Button size="lg" variant="outline" className="h-11" disabled={!variant || pending} loading={busy === 'order'} onClick={orderNow}>
+        {busy !== 'order' && <Zap aria-hidden="true" />}
+        {t.guestCheckout.orderNow}
       </Button>
       {!variant && <p className="text-sm text-muted-foreground">{t.product.chooseSizeToAdd}</p>}
       <p role="status" className="min-h-5 text-sm">

@@ -21,7 +21,7 @@ const UPLOAD_CALL = 'POST /api/admin/products/:id/images'
 const STORE = 'http://store.test'
 const CHECK = 'Please check the highlighted fields.'
 const UNREADABLE = { ok: false, message: 'The upload could not be read. Please try again.' }
-const TOO_LARGE = { ok: false, message: CHECK, fieldErrors: { file: 'The file is larger than 5 MB.' } }
+const TOO_LARGE = { ok: false, message: CHECK, fieldErrors: { file: 'The file is larger than 10 MB.' } }
 
 const png = (size = 16, name = 'shirt.png', type = 'image/png') => new File([new Uint8Array(size).fill(7)], name, { type })
 
@@ -144,7 +144,7 @@ describe('POST /admin/products/{id}/images/upload — before the body is read', 
     expect(callCount(UPLOAD_CALL)).toBe(0)
   })
 
-  it('refuses a declared length above 5 MiB + 64 KiB (413) without reading the body', async () => {
+  it('refuses a declared length above 10 MiB + 64 KiB (413) without reading the body', async () => {
     let pulled = false
     const body = new ReadableStream<Uint8Array>({
       pull() {
@@ -174,7 +174,7 @@ describe('POST /admin/products/{id}/images/upload — reading the body', () => {
     const headers = { 'content-type': 'multipart/form-data; boundary=x', 'content-length': '1000' }
     await expectReply(await call({ headers, body }), 413, TOO_LARGE)
     expect(cancelled).toBe(true)
-    expect(sent).toBeLessThanOrEqual(7)
+    expect(sent).toBeLessThanOrEqual(Math.ceil(MAX_UPLOAD_BYTES / chunk.byteLength) + 1)
     expect(callCount(UPLOAD_CALL)).toBe(0)
   })
 
@@ -215,15 +215,15 @@ describe('POST /admin/products/{id}/images/upload — reading the body', () => {
 describe('POST /admin/products/{id}/images/upload — the fields', () => {
   it.each([
     ['two files', formOf([['file', png()], ['file', png()]]), { file: 'Choose an image to upload.' }],
-    ['a file that is not an image', formOf([['file', png(16, 'notes.jpg', 'text/plain')]]), { file: 'Use a JPEG, PNG or WebP image of up to 5 MB.' }],
-    ['an image over 5 MiB', formOf([['file', png(MAX_IMAGE_BYTES + 1)]]), { file: 'Use a JPEG, PNG or WebP image of up to 5 MB.' }],
+    ['a file that is not an image', formOf([['file', png(16, 'notes.jpg', 'text/plain')]]), { file: 'Use a JPEG, PNG or WebP image of up to 10 MB.' }],
+    ['an image over 10 MiB', formOf([['file', png(MAX_IMAGE_BYTES + 1)]]), { file: 'Use a JPEG, PNG or WebP image of up to 10 MB.' }],
     ['a bad color id', formOf([['file', png()], ['colorId', 'x']]), { colorId: "Choose one of the product's colors." }],
   ])('refuses %s without calling the API', async (_, form, fieldErrors) => {
     await expectReply(await upload(form), 400, { ok: false, message: CHECK, fieldErrors })
     expect(callCount(UPLOAD_CALL)).toBe(0)
   })
 
-  it('accepts an image of exactly 5 MiB', async () => {
+  it('accepts an image of exactly 10 MiB', async () => {
     expect((await upload(formOf([['file', png(MAX_IMAGE_BYTES)]]))).status).toBe(200)
   })
 })
@@ -266,7 +266,7 @@ describe('POST /admin/products/{id}/images/upload — forwarding to the API', ()
       'a file field error',
       apiError(400, 'validationFailed', 'raw', { file: ['raw file text'] }),
       400,
-      { ok: false, message: CHECK, fieldErrors: { file: 'Use a JPEG, PNG or WebP image of up to 5 MB.' } },
+      { ok: false, message: CHECK, fieldErrors: { file: 'Use a JPEG, PNG or WebP image of up to 10 MB.' } },
     ],
     ['imageConflict', apiError(409, 'imageConflict', 'raw'), 409, { ok: false, message: 'Please try again.' }],
     ['productNotFound', apiError(404, 'productNotFound', 'raw'), 404, { ok: false, message: 'This product no longer exists.' }],
@@ -301,5 +301,20 @@ describe('POST /admin/products/{id}/images/upload — forwarding to the API', ()
     await upload(formOf([['file', png(16, 'secret-name.png')]]))
     await upload(formOf([['file', png(16, 'secret-name.png', 'text/plain')]]))
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /admin/products/{id}/images/upload — in Arabic', () => {
+  it("answers in the admin's language", async () => {
+    jar.set('locale', 'ar')
+    await expectReply(await upload(formOf([['file', png(16, 'notes.jpg', 'text/plain')]])), 400, {
+      ok: false,
+      message: 'راجع الخانات اللي متعلم عليها.',
+      fieldErrors: { file: 'استخدم صورة JPEG أو PNG أو WebP لحد 10 ميجا.' },
+    })
+    await expectReply(await upload(formOf([['file', png()]]), { headers: { origin: 'https://evil.test' } }), 403, {
+      ok: false,
+      message: 'الرفع ده اترفض.',
+    })
   })
 })

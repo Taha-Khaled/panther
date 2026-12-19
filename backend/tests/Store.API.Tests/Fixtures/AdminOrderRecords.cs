@@ -11,13 +11,14 @@ public sealed record AdminOrderSummaryBody(
     string CustomerName,
     string? CustomerEmail,
     string CustomerPhone,
+    bool IsGuest,
     int ItemCount,
     decimal Total,
     DateTime CreatedAt);
 
 public sealed record AdminOrderPage(List<AdminOrderSummaryBody> Items, int Page, int PageSize, int TotalCount, int TotalPages);
 
-public sealed record AdminOrderCustomerBody(int Id, string FullName, string? Email, string Phone);
+public sealed record AdminOrderCustomerBody(int? Id, string FullName, string? Email, string Phone);
 
 public sealed record AdminOrderLineBody(
     int ProductVariantId,
@@ -34,10 +35,12 @@ public sealed record AdminOrderBody(
     string Status,
     DateTime CreatedAt,
     DateTime UpdatedAt,
+    bool IsGuest,
     AdminOrderCustomerBody Customer,
     string ShippingName,
     string ShippingPhone,
     string City,
+    int? GovernorateId,
     string AddressLine,
     string? Notes,
     List<AdminOrderLineBody> Items,

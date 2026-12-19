@@ -11,6 +11,7 @@ export function orderDetails(overrides: Partial<OrderDetails> = {}): OrderDetail
     updatedAt: '2026-11-30T10:15:00Z',
     shippingName: 'Demo Customer',
     shippingPhone: '+201000000002',
+    governorateId: 1,
     city: 'Cairo',
     addressLine: '12 Tahrir Street, Downtown',
     notes: 'Call before delivery',

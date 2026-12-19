@@ -42,9 +42,9 @@ describe('cart API', () => {
     expect(authorization).toBe('Bearer access-1')
   })
 
-  it('adds an item and returns the updated cart (AC 1: 600 + 50)', async () => {
+  it('adds an item and returns the updated cart (AC 1: 600, shipping chosen at checkout)', async () => {
     const cart = await addCartItem({ variantId: RIBBED_TOP_WHITE_S, quantity: 2 })
-    expect(cart).toMatchObject({ itemCount: 1, subtotal: 600, shippingFee: 50, total: 650, canCheckout: true })
+    expect(cart).toMatchObject({ itemCount: 1, subtotal: 600, shippingFee: 0, total: 600, canCheckout: true })
     expect(callCount('POST /api/cart/items')).toBe(1)
   })
 

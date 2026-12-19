@@ -115,6 +115,8 @@ export interface AdminOrderSummary {
   /** Null when the customer registered without one. */
   customerEmail: string | null
   customerPhone: string
+  /** Placed without an account (guest checkout). */
+  isGuest?: boolean
   itemCount: number
   total: number
   createdAt: string
@@ -126,7 +128,10 @@ export interface AdminOrderDetails {
   status: OrderStatus
   createdAt: string
   updatedAt: string
-  customer: { id: number; fullName: string; email: string | null; phone: string }
+  customer: { id: number | null; fullName: string; email: string | null; phone: string }
+  /** Placed without an account (guest checkout). */
+  isGuest?: boolean
+  governorateId?: number | null
   shippingName: string
   shippingPhone: string
   city: string

@@ -52,7 +52,7 @@ describe('cart page', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it("shows a customer the server cart with the API's totals, never the guest cart (FR-002)", async () => {
+  it("shows a customer the server cart with the API's subtotal, never the guest cart (FR-002)", async () => {
     writeSession(jar, authResponse(customerUser))
     addToGuestCart({ variantId: TSHIRT_BLACK_M, slug: 'classic-cotton-t-shirt', quantity: 1 }, 1)
     setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
@@ -60,8 +60,7 @@ describe('cart page', () => {
     expect(screen.getByRole('link', { name: 'Basic Ribbed Top' })).toBeInTheDocument()
     expect(screen.queryByText('Classic Cotton T-Shirt')).not.toBeInTheDocument()
     expect(valueOf('Subtotal')).toHaveTextContent(/EGP.600\.00/)
-    expect(valueOf('Shipping')).toHaveTextContent(/EGP.50\.00/)
-    expect(valueOf('Total')).toHaveTextContent(/EGP.650\.00/)
+    expect(screen.getByText('Shipping is calculated at checkout.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout')
     expect(screen.getByRole('button', { name: 'Remove Basic Ribbed Top' })).toBeInTheDocument()
   })

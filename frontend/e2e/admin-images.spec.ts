@@ -30,8 +30,8 @@ async function addVariant(page: Page, color: string, size: string, stock: string
 }
 
 async function uploadImage(page: Page, file: UploadFile, color?: string) {
-  const form = page.getByRole('form', { name: 'Upload an image' })
-  await form.getByLabel('Image file').setInputFiles(file)
+  const form = page.getByRole('form', { name: 'Upload images' })
+  await form.getByLabel('Image files').setInputFiles(file)
   if (color) await form.getByLabel('Color').selectOption({ label: color })
   await form.getByRole('button', { name: 'Upload image' }).click()
 }
@@ -87,16 +87,16 @@ test('with a variant and an uploaded PNG the new product activates and shows in 
   await expectImageLoaded(page.getByRole('img', { name: new RegExp(`^${escapeRegExp(name)}`) }).first())
 })
 
-test('a text file named .jpg or an image over 5 MB gets a friendly message and adds nothing (AC 5)', async ({ page }) => {
+test('a text file named .jpg or an image over 10 MB gets a friendly message and adds nothing (AC 5)', async ({ page }) => {
   await openAsAdmin(page, '/admin')
   const productId = await createProduct(page, uniqueName('Bad Upload Tee'))
-  const file = page.getByRole('form', { name: 'Upload an image' }).getByLabel('Image file')
+  const file = page.getByRole('form', { name: 'Upload images' }).getByLabel('Image files')
 
   await uploadImage(page, fakeJpgFile())
-  await expect(file).toHaveAccessibleDescription('This file is not a JPEG, PNG or WebP image.')
+  await expect(file).toHaveAccessibleDescription(/^This file is not a JPEG, PNG or WebP image\./)
 
   await uploadImage(page, oversizeImageFile())
-  await expect(file).toHaveAccessibleDescription('Use a JPEG, PNG or WebP image of up to 5 MB.')
+  await expect(file).toHaveAccessibleDescription(/^Use a JPEG, PNG or WebP image of up to 10 MB\./)
 
   await expect(imagesRegion(page).getByText('No images yet. Upload one below.')).toBeVisible()
   await expect(imageCards(page)).toHaveCount(0)
@@ -117,12 +117,12 @@ test('the upload route refuses a wrong Origin and oversized bodies on its own, a
 
   const oversizeImage = await post(oversizeImageFile(), ownOrigin)
   expect(oversizeImage.status()).toBe(400)
-  expect(await oversizeImage.json()).toMatchObject({ ok: false, fieldErrors: { file: 'Use a JPEG, PNG or WebP image of up to 5 MB.' } })
+  expect(await oversizeImage.json()).toMatchObject({ ok: false, fieldErrors: { file: 'Use a JPEG, PNG or WebP image of up to 10 MB.' } })
 
-  // Above the route's 5 MiB + 64 KiB limit, and above the proxy's 10 MB buffer: refused by its length.
+  // Above the route's 10 MiB + 64 KiB limit and the proxy's 11 MB buffer: refused by its length.
   const hugeBody = await post({ name: 'huge.png', mimeType: 'image/png', buffer: Buffer.alloc(12 * 1024 * 1024) }, ownOrigin)
   expect(hugeBody.status()).toBe(413)
-  expect(await hugeBody.json()).toMatchObject({ ok: false, fieldErrors: { file: 'The file is larger than 5 MB.' } })
+  expect(await hugeBody.json()).toMatchObject({ ok: false, fieldErrors: { file: 'The file is larger than 10 MB.' } })
 
   expect((await apiImages(productId)).images).toEqual([])
 

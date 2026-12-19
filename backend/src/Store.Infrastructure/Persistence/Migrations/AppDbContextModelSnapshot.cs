@@ -165,6 +165,260 @@ namespace Store.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Store.Domain.Entities.Governorate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("ShippingFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NameEn")
+                        .IsUnique();
+
+                    b.ToTable("Governorates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Governorates_ShippingFee", "[ShippingFee] >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DisplayOrder = 1,
+                            NameAr = "القاهرة",
+                            NameEn = "Cairo",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DisplayOrder = 2,
+                            NameAr = "الجيزة",
+                            NameEn = "Giza",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DisplayOrder = 3,
+                            NameAr = "الإسكندرية",
+                            NameEn = "Alexandria",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            DisplayOrder = 4,
+                            NameAr = "القليوبية",
+                            NameEn = "Qalyubia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            DisplayOrder = 5,
+                            NameAr = "الشرقية",
+                            NameEn = "Sharqia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            DisplayOrder = 6,
+                            NameAr = "الدقهلية",
+                            NameEn = "Dakahlia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 7,
+                            DisplayOrder = 7,
+                            NameAr = "الغربية",
+                            NameEn = "Gharbia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 8,
+                            DisplayOrder = 8,
+                            NameAr = "المنوفية",
+                            NameEn = "Monufia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 9,
+                            DisplayOrder = 9,
+                            NameAr = "البحيرة",
+                            NameEn = "Beheira",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 10,
+                            DisplayOrder = 10,
+                            NameAr = "كفر الشيخ",
+                            NameEn = "Kafr El Sheikh",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 11,
+                            DisplayOrder = 11,
+                            NameAr = "دمياط",
+                            NameEn = "Damietta",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 12,
+                            DisplayOrder = 12,
+                            NameAr = "بورسعيد",
+                            NameEn = "Port Said",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 13,
+                            DisplayOrder = 13,
+                            NameAr = "الإسماعيلية",
+                            NameEn = "Ismailia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 14,
+                            DisplayOrder = 14,
+                            NameAr = "السويس",
+                            NameEn = "Suez",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 15,
+                            DisplayOrder = 15,
+                            NameAr = "الفيوم",
+                            NameEn = "Faiyum",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 16,
+                            DisplayOrder = 16,
+                            NameAr = "بني سويف",
+                            NameEn = "Beni Suef",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 17,
+                            DisplayOrder = 17,
+                            NameAr = "المنيا",
+                            NameEn = "Minya",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 18,
+                            DisplayOrder = 18,
+                            NameAr = "أسيوط",
+                            NameEn = "Asyut",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 19,
+                            DisplayOrder = 19,
+                            NameAr = "سوهاج",
+                            NameEn = "Sohag",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 20,
+                            DisplayOrder = 20,
+                            NameAr = "قنا",
+                            NameEn = "Qena",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 21,
+                            DisplayOrder = 21,
+                            NameAr = "الأقصر",
+                            NameEn = "Luxor",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 22,
+                            DisplayOrder = 22,
+                            NameAr = "أسوان",
+                            NameEn = "Aswan",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 23,
+                            DisplayOrder = 23,
+                            NameAr = "البحر الأحمر",
+                            NameEn = "Red Sea",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 24,
+                            DisplayOrder = 24,
+                            NameAr = "الوادي الجديد",
+                            NameEn = "New Valley",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 25,
+                            DisplayOrder = 25,
+                            NameAr = "مطروح",
+                            NameEn = "Matrouh",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 26,
+                            DisplayOrder = 26,
+                            NameAr = "شمال سيناء",
+                            NameEn = "North Sinai",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 27,
+                            DisplayOrder = 27,
+                            NameAr = "جنوب سيناء",
+                            NameEn = "South Sinai",
+                            ShippingFee = 50m
+                        });
+                });
+
             modelBuilder.Entity("Store.Domain.Entities.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -185,6 +439,15 @@ namespace Store.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("GovernorateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GuestAccessToken")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -231,12 +494,18 @@ namespace Store.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("UserId")
+                    b.Property<int?>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("GovernorateId");
+
+                    b.HasIndex("GuestAccessToken")
+                        .IsUnique()
+                        .HasFilter("[GuestAccessToken] IS NOT NULL");
 
                     b.HasIndex("OrderNumber")
                         .IsUnique();
@@ -245,7 +514,10 @@ namespace Store.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Orders", (string)null);
+                    b.ToTable("Orders", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Orders_CustomerOrGuest", "([UserId] IS NOT NULL AND [GuestAccessToken] IS NULL) OR ([UserId] IS NULL AND [GuestAccessToken] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Store.Domain.Entities.OrderItem", b =>
@@ -669,11 +941,15 @@ namespace Store.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Store.Domain.Entities.Order", b =>
                 {
+                    b.HasOne("Store.Domain.Entities.Governorate", null)
+                        .WithMany()
+                        .HasForeignKey("GovernorateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Store.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("User");
                 });

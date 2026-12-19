@@ -4,6 +4,7 @@ using Store.Application.Auth.Services;
 using Store.Application.Cart.Services;
 using Store.Application.Categories.Services;
 using Store.Application.Dashboard.Services;
+using Store.Application.Governorates.Services;
 using Store.Application.Lookups.Services;
 using Store.Application.Orders.Services;
 using Store.Application.Products.Services;
@@ -23,6 +24,8 @@ public static class DependencyInjection
         services.AddScoped<CartService>();
         services.AddScoped<CartMergeService>();
         services.AddScoped<CheckoutService>();
+        services.AddScoped<GuestCheckoutService>();
+        services.AddScoped<GovernorateService>();
         services.AddScoped<CustomerOrderService>();
         services.AddScoped<AdminLookupService>();
         services.AddScoped<AdminProductService>();

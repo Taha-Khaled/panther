@@ -36,7 +36,7 @@ describe('fromServerCart', () => {
   it('copies the API totals and checkout flag', () => {
     const view = fromServerCart(cartOf([cartItem(RIBBED_TOP_WHITE_S, 2), cartItem(TSHIRT_BLACK_M, 2)]), IMAGES)
     expect(view.subtotal).toBe(600)
-    expect(view.shipping).toEqual({ fee: 50, total: 650, canCheckout: false })
+    expect(view.shipping).toEqual({ fee: 0, total: 600, canCheckout: false })
     expect(view.lines[1].status).toBe('quantityReduced')
   })
 

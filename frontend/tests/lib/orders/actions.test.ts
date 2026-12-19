@@ -15,14 +15,14 @@ import { server } from '../../msw/server'
 import { serverCart, serverOrders, setServerCart, setServerOrders } from '../../msw/shopping'
 
 let jar: CookieJar
-vi.mock('next/headers', () => ({ cookies: async () => jar }))
+vi.mock('next/headers', () => ({ cookies: async () => jar, headers: async () => new Headers() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 const API = 'http://api.test'
 const shipping = {
   shippingName: ' Demo Customer ',
   shippingPhone: '+201000000002',
-  city: 'Cairo',
+  governorateId: 1,
   addressLine: '12 Tahrir Street',
   notes: '',
 }
@@ -39,7 +39,7 @@ describe('placeOrderAction', () => {
     const target = await redirectTarget(placeOrderAction(shipping))
     const [order] = serverOrders()
     expect(target).toBe(`/account/orders/${order.id}?placed=1`)
-    expect(order).toMatchObject({ total: 650, shippingName: 'Demo Customer', notes: null })
+    expect(order).toMatchObject({ total: 650, shippingFee: 50, governorateId: 1, city: 'القاهرة', shippingName: 'Demo Customer', notes: null })
     expect(serverCart()).toEqual([])
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
   })
@@ -55,15 +55,15 @@ describe('placeOrderAction', () => {
     await redirectTarget(placeOrderAction(shipping))
     await redirectTarget(placeOrderAction({ ...shipping, notes: ' Call first ' }))
     expect(bodies).toEqual([
-      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', city: 'Cairo', addressLine: '12 Tahrir Street' },
-      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', city: 'Cairo', addressLine: '12 Tahrir Street', notes: 'Call first' },
+      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', governorateId: 1, addressLine: '12 Tahrir Street' },
+      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', governorateId: 1, addressLine: '12 Tahrir Street', notes: 'Call first' },
     ])
   })
 
   it('returns field errors for invalid details without calling the API', async () => {
-    await expect(placeOrderAction({ ...shipping, city: '', shippingPhone: '0100abc' })).resolves.toEqual({
+    await expect(placeOrderAction({ ...shipping, governorateId: 0, shippingPhone: '0100abc' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { city: 'City is required.', shippingPhone: 'Phone must contain digits 0-9 only, with an optional leading +.' },
+      fieldErrors: { governorateId: 'Choose your governorate.', shippingPhone: 'Phone must contain digits 0-9 only, with an optional leading +.' },
     })
     await expect(placeOrderAction(null)).resolves.toMatchObject({ ok: false, fieldErrors: expect.any(Object) })
     expect(callCount('POST /api/orders')).toBe(0)
@@ -93,6 +93,21 @@ describe('placeOrderAction', () => {
     })
   })
 
+  it('names a changed item reported without a line id by its variant', async () => {
+    setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
+    server.use(
+      http.post(`${API}/api/orders`, () =>
+        apiError(409, 'cartChanged', 'Changed.', undefined, {
+          items: [{ itemId: null, variantId: RIBBED_TOP_WHITE_S, status: 'outOfStock', maxQuantity: 0 }],
+        }),
+      ),
+    )
+    await expect(placeOrderAction(shipping)).resolves.toEqual({
+      ok: false,
+      changedItems: [{ name: 'Basic Ribbed Top', colorName: 'White', sizeName: 'S', status: 'outOfStock', maxQuantity: 0 }],
+    })
+  })
+
   it('still reports the changes when the cart cannot be read to name them', async () => {
     server.use(
       http.post(`${API}/api/orders`, () =>
@@ -119,8 +134,8 @@ describe('placeOrderAction', () => {
   })
 
   it("puts the API's field errors on the matching fields", async () => {
-    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { city: ['City is too short.'], other: ['x'] })))
-    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, fieldErrors: { city: 'City is too short.' } })
+    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { governorateId: ['Unknown governorate.'], other: ['x'] })))
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, fieldErrors: { governorateId: 'Unknown governorate.' } })
   })
 
   it('falls back to a form message for a validation error on no known field', async () => {

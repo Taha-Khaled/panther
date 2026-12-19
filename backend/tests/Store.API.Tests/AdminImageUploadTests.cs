@@ -12,7 +12,7 @@ namespace Store.API.Tests;
 /// </summary>
 public class AdminImageUploadTests(StoreApiFactory factory) : IClassFixture<StoreApiFactory>
 {
-    private const int MaxBytes = 5 * 1024 * 1024;
+    private const int MaxBytes = 10 * 1024 * 1024;
 
     [Fact]
     public async Task Png100KB_Returns201_StoredUnderAGeneratedName_AndServed()

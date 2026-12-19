@@ -220,6 +220,70 @@ public class ConstraintTests : IAsyncLifetime
         });
     }
 
+    [Theory]
+    [InlineData(true, "guest-token-0123456789-0123456789-ab", false)] // a user and a token
+    [InlineData(false, null, false)]                                  // neither
+    [InlineData(false, "guest-token-0123456789-0123456789-ab", true)] // a guest order
+    public async Task OrderOwner_IsExactlyOneOfUserAndGuestToken(bool keepUser, string? token, bool accepted)
+    {
+        var orderId = await OrderIdAsync("ORD-0001");
+
+        await ShouldMatchAsync(accepted, async () =>
+        {
+            await using var context = _db.CreateContext();
+            await context.Orders.Where(o => o.Id == orderId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.UserId, o => keepUser ? o.UserId : null)
+                    .SetProperty(o => o.GuestAccessToken, token));
+        });
+    }
+
+    [Fact]
+    public async Task DuplicateGuestAccessToken_IsRejected()
+    {
+        const string token = "same-guest-token-0123456789-0123456789";
+        var first = await OrderIdAsync("ORD-0001");
+        var second = await OrderIdAsync("ORD-0002");
+        await using (var setup = _db.CreateContext())
+        {
+            await setup.Orders.Where(o => o.Id == first)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.UserId, (int?)null).SetProperty(o => o.GuestAccessToken, token));
+        }
+
+        await ShouldBeRejectedAsync(async () =>
+        {
+            await using var context = _db.CreateContext();
+            await context.Orders.Where(o => o.Id == second)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.UserId, (int?)null).SetProperty(o => o.GuestAccessToken, token));
+        });
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    public async Task GovernorateShippingFee_NegativeRejected_ZeroAccepted(int fee, bool accepted)
+    {
+        await ShouldMatchAsync(accepted, async () =>
+        {
+            await using var context = _db.CreateContext();
+            await context.Governorates.Where(g => g.Id == 1)
+                .ExecuteUpdateAsync(s => s.SetProperty(g => g.ShippingFee, (decimal)fee));
+        });
+    }
+
+    [Fact]
+    public async Task OrderGovernorate_MustExist()
+    {
+        var orderId = await OrderIdAsync("ORD-0001");
+
+        await ShouldBeRejectedAsync(async () =>
+        {
+            await using var context = _db.CreateContext();
+            await context.Orders.Where(o => o.Id == orderId)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.GovernorateId, 999));
+        });
+    }
+
     [Fact]
     public async Task DuplicateCartUserAndVariant_IsRejected()
     {
@@ -406,6 +470,12 @@ public class ConstraintTests : IAsyncLifetime
     {
         await using var context = _db.CreateContext();
         return await context.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+    }
+
+    private async Task<int> OrderIdAsync(string orderNumber)
+    {
+        await using var context = _db.CreateContext();
+        return await context.Orders.Where(o => o.OrderNumber == orderNumber).Select(o => o.Id).SingleAsync();
     }
 
     private async Task<int> SizeIdAsync(string name)

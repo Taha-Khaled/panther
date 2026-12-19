@@ -21,6 +21,7 @@ public sealed record OrderBody(
     string ShippingName,
     string ShippingPhone,
     string City,
+    int? GovernorateId,
     string AddressLine,
     string? Notes,
     List<OrderLine> Items,

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
+import { Loader2 } from "lucide-react"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
@@ -45,21 +46,42 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  loading = false,
+  disabled,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** Shows a spinner and disables the button while its action runs. */
+    loading?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  // A slotted child (e.g. a link) keeps its own content; only real buttons get the spinner.
+  const spinning = loading && !asChild
+  // An icon button shows the spinner in place of its icon (its name is in aria-label).
+  const iconOnly = typeof size === "string" && size.startsWith("icon")
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
+      data-loading={spinning || undefined}
+      aria-busy={spinning || undefined}
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={spinning || disabled || undefined}
       {...props}
-    />
+    >
+      {spinning ? (
+        <>
+          <Loader2 aria-hidden="true" data-icon="spinner" className="animate-spin" />
+          {iconOnly ? null : children}
+        </>
+      ) : (
+        children
+      )}
+    </Comp>
   )
 }
 

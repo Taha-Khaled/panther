@@ -1,6 +1,7 @@
 import type { z } from 'zod'
-import { friendlyMessage } from '@/lib/api/error-messages'
+import { type ErrorMessages, friendlyMessage } from '@/lib/api/error-messages'
 import { zodFieldErrors } from '@/lib/validation/field-errors'
+import { EN_ADMIN } from './i18n'
 
 // The one result every admin Server Action and the upload route return
 // (specs/007-frontend-admin/data-model.md "Action result"). Pure: no server-only imports, so the
@@ -34,7 +35,7 @@ export interface ApiErrorLike {
   fieldErrors: Record<string, string>
 }
 
-export const CHECK_FIELDS_MESSAGE = 'Please check the highlighted fields.'
+export const CHECK_FIELDS_MESSAGE = EN_ADMIN.common.checkFields
 
 function pickFields(source: Record<string, string>, fields: readonly string[]): Record<string, string> {
   const picked: Record<string, string> = {}
@@ -51,17 +52,23 @@ function failure(message: string, fieldErrors: Partial<Record<string, string>>):
 
 /**
  * Maps an API error: the action's own message for the code (on a field when given), else the shared
- * friendly message; the API's field errors are kept only for fields this form has.
+ * friendly message (from `errors`, English by default); the API's field errors are kept only for
+ * fields this form has.
  */
-export function toFailure(error: ApiErrorLike, messages: CodeMessages, fields: readonly string[] = []): AdminActionFailure {
+export function toFailure(
+  error: ApiErrorLike,
+  messages: CodeMessages,
+  fields: readonly string[] = [],
+  errors?: ErrorMessages,
+): AdminActionFailure {
   const entry = messages[error.code]
   const fieldErrors = pickFields(error.fieldErrors, fields)
-  if (entry === undefined) return failure(friendlyMessage(error.code), fieldErrors)
+  if (entry === undefined) return failure(friendlyMessage(error.code, errors), fieldErrors)
   if (typeof entry === 'string') return failure(entry, fieldErrors)
   return failure(entry.message, { ...fieldErrors, [entry.field]: entry.message })
 }
 
 /** Input that failed the form's schema on the server: field messages, no API call. */
-export function invalidInput(error: z.ZodError): AdminActionFailure {
-  return failure(CHECK_FIELDS_MESSAGE, zodFieldErrors(error))
+export function invalidInput(error: z.ZodError, message: string = CHECK_FIELDS_MESSAGE): AdminActionFailure {
+  return failure(message, zodFieldErrors(error))
 }

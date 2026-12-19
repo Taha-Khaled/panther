@@ -18,6 +18,7 @@ public interface IAppDbContext
     DbSet<Order> Orders { get; }
     DbSet<OrderItem> OrderItems { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<Governorate> Governorates { get; }
 
     DatabaseFacade Database { get; }
 

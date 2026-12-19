@@ -1,9 +1,14 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProductView } from '@/components/product/product-view'
 import { clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
 import { classicTShirt, productDetails } from '../../fixtures/catalog'
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}))
 
 function mainImageSrc() {
   return decodeURIComponent(screen.getByRole('img', { name: /Classic Cotton T-Shirt – / }).getAttribute('src') ?? '')

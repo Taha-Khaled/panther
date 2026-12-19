@@ -81,8 +81,9 @@ describe('proxy route protection', () => {
     expect(location(await proxy(request('/account', 'admin')))).toBe(`${STORE}/admin`)
   })
 
-  it('sends a visitor from /checkout to login and an admin from /cart and /checkout to /admin (006)', async () => {
-    expect(location(await proxy(request('/checkout')))).toBe(`${STORE}/login?returnUrl=%2Fcheckout`)
+  it('lets a visitor check out as a guest and sends an admin from /cart and /checkout to /admin (006)', async () => {
+    expect(passesThrough(await proxy(request('/checkout')))).toBe(true)
+    expect(passesThrough(await proxy(request('/order/guest-token-1')))).toBe(true)
     expect(passesThrough(await proxy(request('/checkout', 'customer')))).toBe(true)
     expect(passesThrough(await proxy(request('/cart')))).toBe(true)
     expect(location(await proxy(request('/cart', 'admin')))).toBe(`${STORE}/admin`)

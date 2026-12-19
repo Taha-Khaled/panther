@@ -3,6 +3,7 @@ import type { CartItem, MergeAdjustment, OrderDetails } from '@/lib/api/types'
 import { cartItem, cartOf, fixtureVariant } from '../fixtures/cart'
 import { orderDetails, summaryOf } from '../fixtures/orders'
 import { api, apiError, count, hasBearer, unauthorized } from './common'
+import { serverGovernorates } from './governorates'
 
 // A small fake of the 003 cart and order endpoints with per-test state (reset after each test in
 // tests/setup.ts). It applies the API's rules closely enough for the frontend's tests; tests that
@@ -84,6 +85,8 @@ function mergeEntry(variantId: number, requested: number): MergeAdjustment | nul
 
 function placeOrder(body: Record<string, unknown>) {
   if (state.cart.length === 0) return apiError(400, 'cartEmpty', 'The cart is empty.')
+  const governorate = serverGovernorates().find((g) => g.id === body.governorateId)
+  if (!governorate) return apiError(400, 'validationFailed', 'Invalid.', { governorateId: ['Unknown governorate.'] })
   const changed = state.cart.filter((l) => l.status !== 'available')
   if (changed.length > 0) {
     const items = changed.map((l) => ({ itemId: l.itemId, variantId: l.variantId, status: l.status, maxQuantity: l.maxQuantity }))
@@ -96,7 +99,8 @@ function placeOrder(body: Record<string, unknown>) {
     orderNumber: `ORD-${id}`,
     shippingName: String(body.shippingName),
     shippingPhone: String(body.shippingPhone),
-    city: String(body.city),
+    governorateId: governorate.id,
+    city: governorate.nameAr,
     addressLine: String(body.addressLine),
     notes: typeof body.notes === 'string' ? body.notes : null,
     items: state.cart.map((l) => ({
@@ -109,8 +113,8 @@ function placeOrder(body: Record<string, unknown>) {
       lineTotal: l.lineTotal,
     })),
     subtotal: cart.subtotal,
-    shippingFee: cart.shippingFee,
-    total: cart.total,
+    shippingFee: governorate.shippingFee,
+    total: cart.subtotal + governorate.shippingFee,
   })
   state.orders.push(order)
   state.cart = []

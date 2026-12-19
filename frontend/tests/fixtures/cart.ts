@@ -79,16 +79,18 @@ export function cartItem(variantId: number, quantity: number, overrides: Partial
   }
 }
 
-/** A cart with the API's totals: subtotal of available lines, shipping only when it is above 0. */
+/**
+ * A cart with the API's totals: subtotal of available lines; no shipping (it depends on the
+ * governorate chosen at checkout), so the total is the subtotal.
+ */
 export function cartOf(items: CartItem[]): Cart {
   const subtotal = items.filter((i) => i.status === 'available').reduce((sum, i) => sum + i.lineTotal, 0)
-  const shippingFee = subtotal > 0 ? SHIPPING_FEE : 0
   return {
     items,
     itemCount: items.length,
     subtotal,
-    shippingFee,
-    total: subtotal + shippingFee,
+    shippingFee: 0,
+    total: subtotal,
     canCheckout: items.length > 0 && items.every((i) => i.status === 'available'),
   }
 }

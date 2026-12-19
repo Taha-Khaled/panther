@@ -31,17 +31,18 @@ describe('admin layout (FR-001, FR-002)', () => {
     expect(screen.getByText('Page body')).toBeInTheDocument()
   })
 
-  it('stays English and left-to-right when the storefront is in Arabic', async () => {
+  it('follows the visitor’s language and direction: Arabic, right to left', async () => {
     writeSession(jar, authResponse(adminUser))
-    // The root layout provides Arabic; the admin area overrides it for its content.
+    jar.set('locale', 'ar')
+    // The root layout provides Arabic and sets dir="rtl" on <html>; the admin area keeps both.
     const element = await AdminLayout({ children: <OrderStatusBadge status="Pending" /> })
     const { container } = render(withLocale('ar', element))
     const area = container.firstElementChild!
-    expect(area).toHaveAttribute('dir', 'ltr')
-    expect(area).toHaveAttribute('lang', 'en')
-    expect(screen.getByRole('heading', { name: 'Admin area' })).toBeInTheDocument()
-    expect(within(area as HTMLElement).getByText('Pending')).toBeInTheDocument()
-    expect(screen.queryByText('قيد الانتظار')).not.toBeInTheDocument()
+    expect(area).not.toHaveAttribute('dir')
+    expect(area).not.toHaveAttribute('lang')
+    expect(screen.getByRole('heading', { name: 'لوحة الإدارة' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'الإدارة' })).toBeInTheDocument()
+    expect(within(area as HTMLElement).queryByText('Pending')).not.toBeInTheDocument()
   })
 
   it('sends a visitor to login, even without the proxy', async () => {

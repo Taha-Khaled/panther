@@ -96,8 +96,8 @@ describe('authSchemas', () => {
   it('uses the messages of the given language', () => {
     const { loginSchema: arabicLogin, phoneSchema: arabicPhone } = authSchemas(ar.validation)
     const result = arabicLogin.safeParse({ phone: '', password: '' })
-    expect(zodFieldErrors(result.error!)).toEqual({ phone: 'رقم الهاتف مطلوب.', password: 'كلمة المرور مطلوبة.' })
-    expect(arabicPhone.safeParse('1'.repeat(21)).error?.issues[0].message).toBe('يجب ألا يزيد رقم الهاتف عن 20 رقمًا.')
+    expect(zodFieldErrors(result.error!)).toEqual({ phone: 'اكتب رقم الموبايل.', password: 'اكتب الباسورد.' })
+    expect(arabicPhone.safeParse('1'.repeat(21)).error?.issues[0].message).toBe('رقم الموبايل ميزيدش عن 20 رقم.')
   })
 
   it('builds each language once, English being the default schemas', () => {

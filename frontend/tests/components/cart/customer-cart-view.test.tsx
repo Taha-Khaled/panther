@@ -23,12 +23,13 @@ beforeEach(() => {
 })
 
 describe('CustomerCartView', () => {
-  it("shows the API's subtotal, shipping and total (600 + 50 = 650)", () => {
+  it("shows the API's subtotal and that shipping is calculated at checkout (it depends on the governorate)", () => {
     render(<CustomerCartView cart={view(top)} />)
     const summary = screen.getByRole('region', { name: 'Order summary' })
     expect(within(summary).getByText('Subtotal').nextSibling).toHaveTextContent(/EGP.600\.00/)
-    expect(within(summary).getByText('Shipping').nextSibling).toHaveTextContent(/EGP.50\.00/)
-    expect(within(summary).getByText('Total').nextSibling).toHaveTextContent(/EGP.650\.00/)
+    expect(within(summary).getByText('Shipping is calculated at checkout.')).toBeInTheDocument()
+    expect(within(summary).queryByText('Shipping')).not.toBeInTheDocument()
+    expect(within(summary).queryByText('Total')).not.toBeInTheDocument()
   })
 
   it('links to checkout when the cart can be checked out (FR-015)', () => {

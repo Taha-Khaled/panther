@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { OrderFilters } from '@/components/admin/orders/order-filters'
 import { OrderTable } from '@/components/admin/orders/order-table'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 describe('OrderTable', () => {
   it('labels every cell with its column for the stacked phone layout', () => {
@@ -52,7 +53,36 @@ describe('OrderTable', () => {
     const customer = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[2]
     expect(customer).toHaveTextContent(/^Phone Only\+201000000003$/)
   })
+
+  it('marks guest orders with a Guest badge (زائر in Arabic) and links only to the order', () => {
+    const orders = [
+      { ...guestRow, id: 5, orderNumber: 'ORD-0005', isGuest: true },
+      { ...guestRow, id: 6, orderNumber: 'ORD-0006', customerName: 'Registered', isGuest: false },
+    ]
+    const { unmount } = renderWithI18n(<OrderTable orders={orders} />)
+    const [guest, registered] = screen.getAllByRole('row').slice(1)
+    expect(within(guest).getAllByRole('cell')[2]).toHaveTextContent(/^Guest BuyerGuest01001234567$/)
+    expect(within(guest).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/orders/5'])
+    expect(within(registered).queryByText('Guest')).toBeNull()
+    unmount()
+
+    renderWithI18n(<OrderTable orders={orders} />, 'ar')
+    expect(within(screen.getAllByRole('row')[1]).getByText('زائر')).toBeInTheDocument()
+    expect(within(screen.getAllByRole('row')[2]).queryByText('زائر')).toBeNull()
+  })
 })
+
+const guestRow = {
+  id: 5,
+  orderNumber: 'ORD-0005',
+  status: 'Pending' as const,
+  customerName: 'Guest Buyer',
+  customerEmail: null,
+  customerPhone: '01001234567',
+  itemCount: 1,
+  total: 965,
+  createdAt: '2026-12-01T10:00:00Z',
+}
 
 describe('OrderFilters', () => {
   it('is a GET form to the order list offering every status', () => {

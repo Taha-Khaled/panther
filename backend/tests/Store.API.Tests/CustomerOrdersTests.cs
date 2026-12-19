@@ -41,6 +41,7 @@ public class CustomerOrdersTests(StoreApiFactory factory) : IClassFixture<StoreA
         order.OrderNumber.ShouldBe("ORD-0001");
         order.Status.ShouldBe("Delivered");
         order.City.ShouldBe("Cairo");
+        order.GovernorateId.ShouldBeNull(); // placed before governorates existed
         order.Items.Select(item => (item.ProductName, item.ColorName, item.SizeName, item.UnitPrice, item.Quantity, item.LineTotal))
             .ShouldBe(
             [

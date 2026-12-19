@@ -63,9 +63,10 @@ public sealed class AdminOrderService(
                 order.Id,
                 order.OrderNumber,
                 order.Status,
-                order.User.FullName,
-                order.User.Email,
-                order.User.Phone,
+                order.UserId == null ? order.ShippingName : order.User!.FullName,
+                order.UserId == null ? null : order.User!.Email,
+                order.UserId == null ? order.ShippingPhone : order.User!.Phone,
+                order.UserId == null,
                 order.Items.Count,
                 order.Total,
                 order.CreatedAt))
@@ -180,10 +181,13 @@ public sealed class AdminOrderService(
         if (!string.IsNullOrEmpty(query.Search))
         {
             var term = query.Search.ToLowerInvariant();
+            // A guest order has no account: its shipping phone stands in for the account phone.
             orders = orders.Where(order =>
                 order.OrderNumber.ToLower().Contains(term)
-                || (order.User.Email != null && order.User.Email.ToLower().Contains(term))
-                || order.User.Phone.Contains(term));
+                || (order.UserId != null
+                    && ((order.User!.Email != null && order.User.Email.ToLower().Contains(term))
+                        || order.User.Phone.Contains(term)))
+                || (order.UserId == null && order.ShippingPhone.Contains(term)));
         }
 
         if (query.From is { } from)

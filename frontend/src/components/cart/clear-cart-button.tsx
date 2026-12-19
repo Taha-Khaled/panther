@@ -17,15 +17,17 @@ import { useT } from '@/i18n/client'
 interface ClearCartButtonProps {
   onConfirm: () => void
   disabled?: boolean
+  /** The cart is being cleared: a spinner, and the button waits. */
+  loading?: boolean
 }
 
 /** "Clear cart", only after the user confirms (spec FR-014). */
-export function ClearCartButton({ onConfirm, disabled = false }: Readonly<ClearCartButtonProps>) {
+export function ClearCartButton({ onConfirm, disabled = false, loading = false }: Readonly<ClearCartButtonProps>) {
   const t = useT()
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" disabled={disabled}>
+        <Button variant="outline" disabled={disabled} loading={loading}>
           {t.cart.clear}
         </Button>
       </AlertDialogTrigger>

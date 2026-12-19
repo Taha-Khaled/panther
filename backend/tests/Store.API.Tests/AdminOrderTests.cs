@@ -177,10 +177,13 @@ public class AdminOrderTests(StoreApiFactory factory) : IClassFixture<StoreApiFa
         order.Id.ShouldBe(id);
         order.OrderNumber.ShouldBe("ORD-0008");
         order.Status.ShouldBe("Pending");
+        order.Customer.Id.ShouldNotBeNull();
         order.Customer.FullName.ShouldBe("Demo Customer");
         order.Customer.Email.ShouldBe("customer@store.local");
         order.Customer.Phone.ShouldBe("01000000002");
         order.City.ShouldBe("Cairo");
+        order.GovernorateId.ShouldBeNull();
+        order.IsGuest.ShouldBeFalse();
         order.Items.ShouldHaveSingleItem().ShouldBe(new AdminOrderLineBody(
             await factory.SeededVariantIdAsync("classic-cotton-t-shirt", "Black", "L"), "Classic Cotton T-Shirt", "Black", "L", 350m, 2, 700m));
         order.Subtotal.ShouldBe(700m);

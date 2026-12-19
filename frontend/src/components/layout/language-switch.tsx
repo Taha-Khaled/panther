@@ -23,8 +23,8 @@ export function LanguageSwitch() {
   }
 
   return (
-    <Button type="button" variant="ghost" size="sm" onClick={change} disabled={pending}>
-      <Languages aria-hidden="true" />
+    <Button type="button" variant="ghost" size="sm" onClick={change} loading={pending}>
+      {pending ? null : <Languages aria-hidden="true" />}
       <span lang={target}>{LANGUAGE_NAMES[target]}</span>
     </Button>
   )

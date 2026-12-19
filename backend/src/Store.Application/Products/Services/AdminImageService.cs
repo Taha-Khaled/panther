@@ -24,7 +24,7 @@ public sealed class AdminImageService(
     IValidator<UpdateImageRequest> updateValidator,
     ILogger<AdminImageService> logger)
 {
-    public const string InvalidImageMessage = "The file must be a JPEG, PNG or WebP image of at most 5 MB.";
+    public const string InvalidImageMessage = "The file must be a JPEG, PNG or WebP image of at most 10 MB.";
 
     /// <summary>
     /// Moves the main flag to this image (clearing the group's other main) and/or sets its display

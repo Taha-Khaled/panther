@@ -53,7 +53,7 @@ describe('friendlyMessage', () => {
 
 describe('friendlyMessage in another language', () => {
   it('uses the given messages', () => {
-    expect(friendlyMessage('invalidCredentials', ar.errors)).toBe('رقم الهاتف أو كلمة المرور غير صحيحة.')
+    expect(friendlyMessage('invalidCredentials', ar.errors)).toBe('رقم الموبايل أو الباسورد غلط.')
     expect(friendlyMessage('somethingNew', ar.errors)).toBe(ar.errors.generic)
   })
 
