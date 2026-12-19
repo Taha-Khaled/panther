@@ -12,13 +12,13 @@ public class SchemaTests : IAsyncLifetime
     private static readonly string[] ExpectedTables =
     [
         "Users", "Categories", "Products", "Colors", "Sizes",
-        "ProductVariants", "ProductImages", "CartItems", "Orders", "OrderItems", "RefreshTokens"
+        "ProductVariants", "ProductImages", "CartItems", "Orders", "OrderItems", "RefreshTokens", "Governorates"
     ];
 
     private static readonly string[] ExpectedCheckConstraints =
     [
         "CK_Products_Price", "CK_Products_CompareAtPrice", "CK_ProductVariants_Stock", "CK_CartItems_Quantity",
-        "CK_OrderItems_Quantity"
+        "CK_OrderItems_Quantity", "CK_Governorates_ShippingFee", "CK_Orders_CustomerOrGuest"
     ];
 
     // data-model.md "Requirement mapping": FR-003 and FR-004.
@@ -27,7 +27,7 @@ public class SchemaTests : IAsyncLifetime
         "IX_Users_Email", "IX_Users_Phone", "IX_Categories_Slug", "IX_Products_Slug", "IX_Colors_Name", "IX_Sizes_Name",
         "IX_ProductVariants_Sku", "IX_Orders_OrderNumber", "IX_ProductVariants_ProductId_ColorId_SizeId",
         "IX_CartItems_UserId_ProductVariantId", "IX_OrderItems_OrderId_ProductVariantId",
-        "IX_RefreshTokens_TokenHash"
+        "IX_RefreshTokens_TokenHash", "IX_Governorates_NameEn", "IX_Orders_GuestAccessToken"
     ];
 
     // data-model.md "Requirement mapping": FR-015; 002 data-model.md "New: RefreshToken".
@@ -35,7 +35,7 @@ public class SchemaTests : IAsyncLifetime
     [
         "IX_Products_CategoryId", "IX_Products_IsActive_IsFeatured",
         "IX_Orders_UserId", "IX_Orders_Status", "IX_Orders_CreatedAt",
-        "IX_RefreshTokens_UserId"
+        "IX_RefreshTokens_UserId", "IX_Orders_GovernorateId"
     ];
 
     private sealed record ColumnInfo(string Name, string Type, int? MaxLength, bool IsNullable);
@@ -212,6 +212,43 @@ public class SchemaTests : IAsyncLifetime
 
         colors.ShouldBe(["Black", "White", "Navy", "Gray", "Beige", "Red", "Blue", "Brown"]);
         sizes.ShouldBe(["XS", "S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44", "45"]);
+    }
+
+    [Fact]
+    public async Task Migrate_SeedsThe27GovernoratesWithFee50()
+    {
+        await using var context = _db.CreateContext();
+
+        var governorates = await context.Governorates.OrderBy(g => g.DisplayOrder).ToListAsync();
+
+        governorates.Count.ShouldBe(27);
+        governorates.ShouldAllBe(g => g.ShippingFee == 50m);
+        governorates.Select(g => g.Id).ShouldBe(Enumerable.Range(1, 27));
+        (governorates[0].NameEn, governorates[0].NameAr).ShouldBe(("Cairo", "القاهرة"));
+        (governorates[^1].NameEn, governorates[^1].NameAr).ShouldBe(("South Sinai", "جنوب سيناء"));
+    }
+
+    [Fact]
+    public async Task Migrate_OrderOwnerAndGovernorateColumnsAreNullable()
+    {
+        await using var context = _db.CreateContext();
+
+        var columns = await context.Database
+            .SqlQuery<ColumnInfo>($"""
+                SELECT COLUMN_NAME AS Name, DATA_TYPE AS Type, CHARACTER_MAXIMUM_LENGTH AS MaxLength,
+                       CAST(CASE WHEN IS_NULLABLE = 'YES' THEN 1 ELSE 0 END AS bit) AS IsNullable
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_NAME = 'Orders' AND COLUMN_NAME IN ('UserId', 'GovernorateId', 'GuestAccessToken', 'City')
+                """)
+            .ToListAsync();
+
+        columns.ShouldBe(
+        [
+            new ColumnInfo("UserId", "int", null, true),
+            new ColumnInfo("GovernorateId", "int", null, true),
+            new ColumnInfo("GuestAccessToken", "varchar", 64, true),
+            new ColumnInfo("City", "nvarchar", 100, false)
+        ], ignoreOrder: true);
     }
 
     [Fact]

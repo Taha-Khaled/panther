@@ -8,6 +8,7 @@ import type { CartSlotState } from '@/components/layout/cart-slot'
 import { CategoryMenu } from '@/components/layout/category-menu'
 import { MetaPixelPageView } from '@/components/analytics/meta-pixel'
 import { MergeResultNotice } from '@/components/layout/merge-result-notice'
+import { NavigationProgress } from '@/components/layout/navigation-progress'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { I18nProvider } from '@/i18n/client'
@@ -83,6 +84,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {/* Client Components get the visitor's language from here. */}
         <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
           {pixelId && <MetaPixelPageView />}
+          <NavigationProgress />
           <SiteHeader
             categoryMenu={<CategoryMenu categories={categories} />}
             accountMenu={<AccountMenu user={user} />}

@@ -135,12 +135,12 @@ describe('root layout', () => {
     const html = await renderLayout()
     expect(html).toMatch(/^<html lang="ar" dir="rtl" class="[^"]*font-cairo-test/)
     expect(html).not.toContain('font-geist-test')
-    expect(html).toContain('>الفئات<')
-    expect(html).toContain('>تسجيل الدخول<')
-    expect(html).toContain('aria-label="السلة، فارغة"')
-    expect(html).toContain('aria-label="التبديل إلى الوضع الداكن"')
+    expect(html).toContain('>الأقسام<')
+    expect(html).toContain('>سجل دخول<')
+    expect(html).toContain('aria-label="السلة، فاضية"')
+    expect(html).toContain('aria-label="شغل الوضع الغامق"')
     expect(html).toContain('<span lang="en">English</span>')
-    expect(html).toContain('جميع الأسعار بالجنيه المصري')
+    expect(html).toContain('كل الأسعار بالجنيه المصري')
   })
 
   it("follows the browser's Accept-Language without a stored choice", async () => {

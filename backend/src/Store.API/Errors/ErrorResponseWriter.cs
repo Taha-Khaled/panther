@@ -27,6 +27,7 @@ public static class ErrorResponseWriter
         StatusCodes.Status404NotFound => new(ErrorCodes.NotFound, "The requested resource was not found."),
         StatusCodes.Status405MethodNotAllowed => new(ErrorCodes.MethodNotAllowed, "The HTTP method is not allowed for this resource."),
         StatusCodes.Status415UnsupportedMediaType => new(ErrorCodes.UnsupportedMediaType, "The request body must be JSON."),
+        StatusCodes.Status429TooManyRequests => new(ErrorCodes.TooManyRequests, "Too many requests. Please wait a minute and try again."),
         _ => new(ErrorCodes.RequestFailed, "The request could not be processed.")
     };
 }

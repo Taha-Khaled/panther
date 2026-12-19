@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CategoriesPage, { metadata } from '@/app/admin/categories/page'
+import CategoriesPage, { generateMetadata } from '@/app/admin/categories/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
@@ -25,7 +25,7 @@ beforeEach(() => {
 describe('categories page (US4)', () => {
   it('shows the tree from the lookups and the create form', async () => {
     render(await CategoriesPage())
-    expect(metadata.title).toBe('Categories')
+    expect((await generateMetadata()).title).toBe('Categories')
     expect(screen.getByRole('heading', { level: 1, name: 'Categories' })).toBeInTheDocument()
     const men = screen.getByRole('listitem', { name: 'Men' })
     expect(within(men).getByText('men')).toBeInTheDocument()

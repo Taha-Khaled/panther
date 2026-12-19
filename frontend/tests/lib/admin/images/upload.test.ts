@@ -21,8 +21,8 @@ function form(entries: [string, string | File][]): FormData {
 }
 
 describe('limits', () => {
-  it('allows 5 MiB per image and 64 KiB of form overhead', () => {
-    expect(MAX_IMAGE_BYTES).toBe(5 * 1024 * 1024)
+  it('allows 10 MiB per image and 64 KiB of form overhead', () => {
+    expect(MAX_IMAGE_BYTES).toBe(10 * 1024 * 1024)
     expect(MAX_UPLOAD_BYTES).toBe(MAX_IMAGE_BYTES + 64 * 1024)
     expect(IMAGE_ACCEPT).toBe('image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp')
   })
@@ -48,7 +48,7 @@ describe('checkImageFile (browser)', () => {
     expect(checkImageFile(fileOf(name, type))).toBe(IMAGE_FILE_MESSAGE)
   })
 
-  it('accepts exactly 5 MiB and refuses 0 B and 5 MiB + 1 B', () => {
+  it('accepts exactly 10 MiB and refuses 0 B and 10 MiB + 1 B', () => {
     expect(checkImageFile(png(MAX_IMAGE_BYTES))).toBeNull()
     expect(checkImageFile(png(0))).toBe(IMAGE_FILE_MESSAGE)
     expect(checkImageFile(png(MAX_IMAGE_BYTES + 1))).toBe(IMAGE_FILE_MESSAGE)
@@ -79,13 +79,13 @@ describe('parseUploadFields (route)', () => {
     expect(parseUploadFields(form([['file', fileOf('x', type)]])).ok).toBe(true)
   })
 
-  it('accepts exactly 5 MiB', () => {
+  it('accepts exactly 10 MiB', () => {
     expect(parseUploadFields(form([['file', png(MAX_IMAGE_BYTES)]])).ok).toBe(true)
   })
 
   it.each([
     ['0 B', png(0)],
-    ['5 MiB + 1 B', png(MAX_IMAGE_BYTES + 1)],
+    ['10 MiB + 1 B', png(MAX_IMAGE_BYTES + 1)],
     ['a text file', fileOf('notes.jpg', 'text/plain')],
   ])('refuses %s', (_, file) => {
     expect(parseUploadFields(form([['file', file]]))).toEqual({ ok: false, fieldErrors: { file: IMAGE_FILE_MESSAGE } })

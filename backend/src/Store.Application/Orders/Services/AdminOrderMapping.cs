@@ -6,7 +6,8 @@ using Store.Domain.Enums;
 namespace Store.Application.Orders.Services;
 
 /// <summary>
-/// Order → <see cref="AdminOrderDetailsResponse"/> as one SQL projection (research R11). The next
+/// Order → <see cref="AdminOrderDetailsResponse"/> as one SQL projection (research R11). A guest
+/// order has no account, so its customer is the shipping name and phone. The next
 /// statuses come from <see cref="Order.NextStatusesFrom"/>, which EF Core runs in memory on the
 /// projected status because it is part of the final select.
 /// </summary>
@@ -19,10 +20,16 @@ public static class AdminOrderMapping
             order.Status,
             order.CreatedAt,
             order.UpdatedAt,
-            new AdminOrderCustomerResponse(order.User.Id, order.User.FullName, order.User.Email, order.User.Phone),
+            order.UserId == null,
+            new AdminOrderCustomerResponse(
+                order.UserId,
+                order.UserId == null ? order.ShippingName : order.User!.FullName,
+                order.UserId == null ? null : order.User!.Email,
+                order.UserId == null ? order.ShippingPhone : order.User!.Phone),
             order.ShippingName,
             order.ShippingPhone,
             order.City,
+            order.GovernorateId,
             order.AddressLine,
             order.Notes,
             order.Items

@@ -130,3 +130,25 @@
     @apply font-sans;
     }
 }
+/* The page-load bar (components/layout/navigation-progress.tsx): grows quickly, then slows down near
+   the end until the new page replaces it. Waits a moment so instant navigations show nothing. */
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
+.nav-progress {
+  transform: scaleX(0);
+  animation: nav-progress 10s cubic-bezier(0.1, 0.8, 0.2, 1) 150ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}

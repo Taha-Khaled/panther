@@ -7,7 +7,7 @@ import { zodFieldErrors } from '@/lib/validation/field-errors'
 const valid = {
   shippingName: 'Demo Customer',
   shippingPhone: '+201000000002',
-  city: 'Cairo',
+  governorateId: 1,
   addressLine: '12 Tahrir Street',
   notes: '',
 }
@@ -19,7 +19,7 @@ function errorFor(input: Record<string, unknown>, field: string): string | undef
 
 describe('checkoutSchema (003 FR-014)', () => {
   it('accepts valid details and trims every field', () => {
-    const result = checkoutSchema.parse({ ...valid, shippingName: '  Demo Customer ', city: ' Cairo ', notes: '  Ring twice ' })
+    const result = checkoutSchema.parse({ ...valid, shippingName: '  Demo Customer ', notes: '  Ring twice ' })
     expect(result).toEqual({ ...valid, notes: 'Ring twice' })
   })
 
@@ -30,9 +30,10 @@ describe('checkoutSchema (003 FR-014)', () => {
     ['shippingPhone', '', 'Phone is required.'],
     ['shippingPhone', '0100abc', 'Phone must contain digits 0-9 only, with an optional leading +.'],
     ['shippingPhone', '1'.repeat(21), 'Phone must be at most 20 characters.'],
-    ['city', '   ', 'City is required.'],
-    ['city', 'C', 'City must be at least 2 characters.'],
-    ['city', 'c'.repeat(101), 'City must be at most 100 characters.'],
+    ['governorateId', Number.NaN, 'Choose your governorate.'],
+    ['governorateId', undefined, 'Choose your governorate.'],
+    ['governorateId', 0, 'Choose your governorate.'],
+    ['governorateId', 1.5, 'Choose your governorate.'],
     ['addressLine', 'Main', 'Address must be at least 5 characters.'],
     ['addressLine', 'a'.repeat(301), 'Address must be at most 300 characters.'],
     ['notes', 'n'.repeat(501), 'Notes must be at most 500 characters.'],
@@ -42,7 +43,7 @@ describe('checkoutSchema (003 FR-014)', () => {
 
   it.each([
     ['shippingName', 'a'.repeat(100)],
-    ['city', 'Go'],
+    ['governorateId', 2_147_483_647],
     ['addressLine', '12 St'],
     ['notes', 'n'.repeat(500)],
     ['shippingPhone', '01000000002'],
@@ -56,7 +57,7 @@ describe('toPlaceOrderInput', () => {
     expect(toPlaceOrderInput(valid)).toEqual({
       shippingName: 'Demo Customer',
       shippingPhone: '+201000000002',
-      city: 'Cairo',
+      governorateId: 1,
       addressLine: '12 Tahrir Street',
     })
   })
@@ -69,12 +70,12 @@ describe('toPlaceOrderInput', () => {
 describe('createCheckoutSchema', () => {
   it('uses the messages of the given language', () => {
     const schema = createCheckoutSchema(ar.validation)
-    const result = schema.safeParse({ ...valid, shippingName: '', city: 'C', notes: 'x'.repeat(501) })
+    const result = schema.safeParse({ ...valid, shippingName: '', governorateId: Number.NaN, notes: 'x'.repeat(501) })
     expect(result.success).toBe(false)
     expect(zodFieldErrors(result.error!)).toEqual({
-      shippingName: 'الاسم بالكامل مطلوب.',
-      city: 'يجب ألا يقل اسم المدينة عن حرفين.',
-      notes: 'يجب ألا تزيد الملاحظات عن 500 حرف.',
+      shippingName: 'اكتب اسمك بالكامل.',
+      governorateId: 'اختار محافظتك.',
+      notes: 'الملاحظات متزيدش عن 500 حرف.',
     })
   })
 

@@ -12,7 +12,7 @@ import { server } from '../msw/server'
 import { setServerOrders } from '../msw/shopping'
 
 let jar: CookieJar
-vi.mock('next/headers', () => ({ cookies: async () => jar }))
+vi.mock('next/headers', () => ({ cookies: async () => jar, headers: async () => new Headers() }))
 
 const page = (query: Record<string, string> = {}) => OrdersPage({ searchParams: Promise.resolve(query) })
 

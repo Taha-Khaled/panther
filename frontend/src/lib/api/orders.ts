@@ -1,7 +1,8 @@
 import 'server-only'
+import { headers } from 'next/headers'
 import { apiFetch } from './client'
 import { isApiError } from './errors'
-import type { OrderDetails, OrderSummary, PagedResult, PlaceOrderInput } from './types'
+import type { GuestOrderDetails, GuestOrderInput, OrderDetails, OrderSummary, PagedResult, PlaceOrderInput } from './types'
 
 // The customer's own orders (specs/003-backend-shopping/contracts/api.md "Orders"). Every call
 // needs a Customer session; errors are thrown as `ApiError`.
@@ -33,4 +34,36 @@ export async function getOrder(id: number): Promise<OrderDetails | null> {
 
 export function cancelOrder(id: number): Promise<OrderDetails> {
   return apiFetch<OrderDetails>(`/api/orders/${id}/cancel`, { method: 'POST', auth: true })
+}
+
+/**
+ * The shopper's IP from the proxy headers (first X-Forwarded-For hop, else X-Real-IP): every guest
+ * order reaches the API from this server, so the API's abuse limit needs the real shopper.
+ */
+export async function shopperIp(): Promise<string | undefined> {
+  let list: Headers
+  try {
+    list = new Headers(await headers())
+  } catch {
+    // Outside a request (or no headers available): the API falls back to the caller's IP.
+    return undefined
+  }
+  const forwarded = list.get('x-forwarded-for')?.split(',')[0]?.trim()
+  const ip = forwarded || list.get('x-real-ip')?.trim()
+  return ip && ip.length <= 64 ? ip : undefined
+}
+
+/** Guest checkout (anonymous): creates the order from the visitor's cart lines. */
+export async function placeGuestOrder(input: GuestOrderInput): Promise<GuestOrderDetails> {
+  return apiFetch<GuestOrderDetails>('/api/orders/guest', { method: 'POST', body: input, clientIp: await shopperIp() })
+}
+
+/** A guest order by its secret token; null for an unknown token (404). */
+export async function getGuestOrder(accessToken: string): Promise<OrderDetails | null> {
+  try {
+    return await apiFetch<OrderDetails>(`/api/orders/guest/${encodeURIComponent(accessToken)}`)
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null
+    throw error
+  }
 }

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminDashboardPage, { metadata } from '@/app/admin/page'
+import AdminDashboardPage, { generateMetadata } from '@/app/admin/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { REVERSED_MESSAGE } from '@/lib/admin/dashboard/range'
 import { adminUser, authResponse } from '../fixtures/auth'
@@ -44,7 +44,7 @@ describe('admin dashboard page (US1)', () => {
   it('asks the API for the last 30 Cairo days as a UTC range and shows the figures (AC 1)', async () => {
     const seen = captureDashboardQuery()
     render(await page())
-    expect(metadata.title).toBe('Dashboard')
+    expect((await generateMetadata()).title).toBe('Dashboard')
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(seen).toEqual({ from: '2026-11-03T22:00:00.000Z', to: '2026-12-03T22:00:00.000Z' })
     expect(screen.getByLabelText('From')).toHaveValue('2026-11-04')

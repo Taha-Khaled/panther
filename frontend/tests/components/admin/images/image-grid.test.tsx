@@ -63,7 +63,7 @@ describe('ImageGrid', () => {
     renderGrid([])
     expect(screen.getByText('No images yet. Upload one below.')).toBeInTheDocument()
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
-    expect(screen.getByRole('form', { name: 'Upload an image' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Upload images' })).toBeInTheDocument()
   })
 
   it('makes an image main (AC 8)', async () => {

@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import EditProductPage, { metadata } from '@/app/admin/products/[id]/page'
+import EditProductPage, { generateMetadata } from '@/app/admin/products/[id]/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminImage, adminProduct } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
@@ -37,9 +37,9 @@ beforeEach(() => {
 describe('edit product page (US2)', () => {
   it('shows the status and the details form filled with the current values', async () => {
     render(await page('1'))
-    expect(metadata.title).toBe('Edit product')
+    expect((await generateMetadata()).title).toBe('Edit product')
     expect(screen.getByRole('heading', { level: 1, name: 'Classic Cotton T-Shirt' })).toBeInTheDocument()
-    expect(screen.getByText('Men → T-Shirts · /products/classic-cotton-t-shirt')).toBeInTheDocument()
+    expect(screen.getByText('/products/classic-cotton-t-shirt').parentElement).toHaveTextContent(/^Men\s*T-Shirts\s*·\s*\/products\/classic-cotton-t-shirt$/)
     expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent('Active')
     expect(screen.getByRole('button', { name: 'Deactivate' })).toBeInTheDocument()
     expect(screen.getByLabelText('Slug (optional)')).toHaveValue('classic-cotton-t-shirt')
@@ -58,7 +58,7 @@ describe('edit product page (US2)', () => {
     expect(within(card).getByText('Main')).toBeInTheDocument()
     expect(within(card).getByRole('img')).toHaveAttribute('alt', 'Classic Cotton T-Shirt – Black')
     expect(decodeURIComponent(within(card).getByRole('img').getAttribute('src')!)).toContain('/images/products/classic-cotton-t-shirt-black.jpg')
-    const upload = within(images).getByRole('form', { name: 'Upload an image' })
+    const upload = within(images).getByRole('form', { name: 'Upload images' })
     expect(within(within(upload).getByLabelText('Color')).getAllByRole('option').map((o) => o.textContent)).toEqual(['No color', 'Black'])
   })
 

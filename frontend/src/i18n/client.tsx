@@ -6,8 +6,8 @@ import { type Dictionary, en } from './dictionaries/en'
 import { createI18n, type I18n } from './format'
 
 // Text for Client Components. The root layout passes the visitor's dictionary in (the Arabic one is
-// never bundled for the browser). English is the fallback outside a provider, e.g. in a component
-// test or an admin page.
+// never bundled for the browser); the admin area uses it too (`t.admin`). English is the fallback
+// outside a provider, e.g. in a component test.
 
 const I18nContext = createContext<I18n>(createI18n('en', en))
 

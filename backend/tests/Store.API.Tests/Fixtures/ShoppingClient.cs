@@ -7,11 +7,15 @@ namespace Store.API.Tests.Fixtures;
 /// <summary>Helpers for the 003 shopping tests: authenticated clients, variant ids and request bodies.</summary>
 public static class ShoppingClient
 {
+    /// <summary>Seeded governorate 1 (Cairo, القاهرة), shipping fee 50.</summary>
+    public const int CairoGovernorateId = 1;
+    public const string CairoNameAr = "القاهرة";
+
     public static readonly object ValidShipping = new
     {
         shippingName = "Test Customer",
         shippingPhone = "+201000000000",
-        city = "Cairo",
+        governorateId = CairoGovernorateId,
         addressLine = "12 Tahrir Street, Downtown",
         notes = (string?)null
     };

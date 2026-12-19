@@ -59,9 +59,9 @@ describe('products page', () => {
     jar = createCookieJar({ locale: 'ar' })
     expect((await generateMetadata()).title).toBe('المنتجات')
     render(withLocale('ar', await ProductsPage({ searchParams: Promise.resolve({ search: 'قميص' }) })))
-    expect(screen.getByRole('heading', { level: 1, name: 'نتائج البحث عن «قميص»' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'نتايج البحث عن «قميص»' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(/منتج/)
-    expect(screen.getByLabelText('ترتيب حسب')).toBeInTheDocument()
+    expect(screen.getByLabelText('رتب حسب')).toBeInTheDocument()
   })
 
   it('shows the 6 products of the Men collection on one page', async () => {

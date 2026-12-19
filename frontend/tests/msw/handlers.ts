@@ -10,6 +10,7 @@ import {
 } from '../fixtures/catalog'
 import { api, apiError, count } from './common'
 import { adminHandlers } from './admin'
+import { governorateHandlers } from './governorates'
 import { shoppingHandlers } from './shopping'
 
 export { apiError, callCount, resetCallCounts } from './common'
@@ -92,6 +93,7 @@ export const handlers = [
     return HttpResponse.json(customerUser)
   }),
 
+  ...governorateHandlers,
   ...shoppingHandlers,
   ...adminHandlers,
 ]

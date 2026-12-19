@@ -3,6 +3,7 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n/client'
 import type { I18n } from '@/i18n/format'
@@ -32,6 +33,9 @@ function statusMessage(status: CartLineStatus, maxQuantity: number, { t, format 
   }
 }
 
+/** The control of a line that was used last: it shows the spinner while the change is saved. */
+type LineControl = 'decrease' | 'increase' | 'remove'
+
 /** Out-of-stock and unavailable lines can only be removed. */
 function canChangeQuantity(status: CartLineStatus): boolean {
   return status === 'available' || status === 'quantityReduced'
@@ -46,11 +50,12 @@ function ProductName({ line, name }: Readonly<{ line: CartLineView; name: string
   )
 }
 
-function QuantityStepper({ line, name, onChange, pending }: Readonly<{
+function QuantityStepper({ line, name, onChange, pending, busy }: Readonly<{
   line: CartLineView
   name: string
-  onChange: (quantity: number) => void
+  onChange: (quantity: number, control: LineControl) => void
   pending: boolean
+  busy: LineControl | null
 }>) {
   const { t, format } = useI18n()
   return (
@@ -60,7 +65,8 @@ function QuantityStepper({ line, name, onChange, pending }: Readonly<{
         size="icon"
         aria-label={format(t.cart.decreaseOf, { name })}
         disabled={pending || line.quantity <= 1}
-        onClick={() => onChange(line.quantity - 1)}
+        loading={busy === 'decrease'}
+        onClick={() => onChange(line.quantity - 1, 'decrease')}
       >
         <Minus aria-hidden="true" />
       </Button>
@@ -73,7 +79,8 @@ function QuantityStepper({ line, name, onChange, pending }: Readonly<{
         aria-label={format(t.cart.increaseOf, { name })}
         // A reduced line sits above its maximum: it can only go down (tasks.md T010).
         disabled={pending || line.quantity >= line.maxQuantity}
-        onClick={() => onChange(line.quantity + 1)}
+        loading={busy === 'increase'}
+        onClick={() => onChange(line.quantity + 1, 'increase')}
       >
         <Plus aria-hidden="true" />
       </Button>
@@ -88,6 +95,16 @@ export function CartLine({ line, onQuantityChange, onRemove, pending = false }: 
   const name = line.productName ?? t.cart.unavailableItem
   const message = statusMessage(line.status, line.maxQuantity, i18n)
   const details = [line.colorName, line.sizeName].filter(Boolean).join(' / ')
+  const [control, setControl] = useState<LineControl | null>(null)
+  const busy = pending ? control : null
+  const changeQuantity = (quantity: number, used: LineControl) => {
+    setControl(used)
+    onQuantityChange?.(quantity)
+  }
+  const remove = () => {
+    setControl('remove')
+    onRemove?.()
+  }
 
   return (
     <li className="flex gap-4 border-b py-4 last:border-b-0">
@@ -116,12 +133,19 @@ export function CartLine({ line, onQuantityChange, onRemove, pending = false }: 
 
         <div className="flex flex-wrap items-center gap-3">
           {onQuantityChange && canChangeQuantity(line.status) && (
-            <QuantityStepper line={line} name={name} onChange={onQuantityChange} pending={pending} />
+            <QuantityStepper line={line} name={name} onChange={changeQuantity} pending={pending} busy={busy} />
           )}
           {!onQuantityChange && <span className="text-sm text-muted-foreground">{format(t.cart.quantity, { count: line.quantity })}</span>}
           {onRemove && (
-            <Button variant="ghost" size="sm" disabled={pending} onClick={onRemove} aria-label={format(t.cart.removeItem, { name })}>
-              <Trash2 aria-hidden="true" />
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              loading={busy === 'remove'}
+              onClick={remove}
+              aria-label={format(t.cart.removeItem, { name })}
+            >
+              {busy === 'remove' ? null : <Trash2 aria-hidden="true" />}
               {t.cart.remove}
             </Button>
           )}

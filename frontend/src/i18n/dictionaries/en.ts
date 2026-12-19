@@ -1,6 +1,7 @@
 import type { PluralForms } from '../format'
+import { adminEn } from './admin-en'
 
-// English text of the storefront (the admin area is English only and keeps its own strings).
+// English text of the storefront, and of the admin area under `admin` (admin-en.ts).
 // `{name}` placeholders are filled by `format`; counts use plural forms (see `plural`).
 // The Arabic dictionary is typed against this one, so a missing key fails the typecheck.
 
@@ -8,6 +9,13 @@ import type { PluralForms } from '../format'
 const forms = (value: PluralForms): PluralForms => value
 
 export const en = {
+  /** The admin area (admin-en.ts). */
+  admin: adminEn,
+  /** Page and action loaders. */
+  loading: {
+    page: 'Loading…',
+    navigation: 'Loading the page',
+  },
   meta: {
     siteDescription: "Panther men's clothing, delivered across Egypt. Prices in EGP, cash on delivery.",
     products: 'Products',
@@ -164,7 +172,7 @@ export const en = {
     subtotal: 'Subtotal',
     shipping: 'Shipping',
     total: 'Total',
-    shippingAtCheckout: 'Shipping is added at checkout.',
+    shippingAtCheckout: 'Shipping is calculated at checkout.',
     clear: 'Clear cart',
     clearTitle: 'Clear your cart?',
     clearBody: 'This removes every item from your cart.',
@@ -174,7 +182,6 @@ export const en = {
     empty: "There's nothing in your cart yet.",
     loading: 'Loading your cart…',
     loadError: "We couldn't load your cart. Please try again, or clear it and start over.",
-    logInToCheckout: 'Log in to check out',
     noticeEmpty: 'Your cart is empty.',
     noticeUnavailable: 'Some items in your cart need your attention before checkout.',
     onlyAvailableTotal: 'Only {count} available in total.',
@@ -186,7 +193,6 @@ export const en = {
     form: 'Shipping details',
     fullName: 'Full name',
     phone: 'Phone',
-    city: 'City',
     address: 'Address',
     notes: 'Notes (optional)',
     payment: 'Payment: cash on delivery. You pay when your order arrives.',
@@ -197,6 +203,39 @@ export const en = {
     changedOutOfStock: 'out of stock',
     changedOnly: 'only {count} available',
     reviewCart: 'Review your cart',
+  },
+  /** The governorate dropdown at checkout and the fee it decides. */
+  governorates: {
+    label: 'Governorate',
+    placeholder: 'Choose your governorate',
+    chooseForShipping: 'Choose your governorate',
+  },
+  /** Checkout without an account, and the guest's order page. */
+  guestCheckout: {
+    loading: 'Loading your order…',
+    loadError: "We couldn't load your cart. Go back to your cart and try again.",
+    backToCart: 'Back to cart',
+    cartAdjusted: "We've updated your cart to what's available. Check your order and place it again.",
+    redirecting: 'Taking you to your order…',
+    orderNow: 'Order now',
+    saveLink: 'Save the link to this page to check on your order later.',
+  },
+  /** Admin: shipping fee per governorate. */
+  adminShipping: {
+    nav: 'Shipping',
+    title: 'Shipping fees',
+    intro: 'The shipping fee for each governorate. It is added to an order when the customer chooses the governorate at checkout.',
+    governorate: 'Governorate',
+    fee: 'Shipping fee (EGP)',
+    feeFor: 'Shipping fee for {name}',
+    save: 'Save',
+    saving: 'Saving…',
+    saveFor: 'Save the shipping fee for {name}',
+    saved: 'Shipping fee for {name} saved: {fee}.',
+    feeRequired: 'Enter a fee.',
+    feeInvalid: 'The fee must be a number from 0 to 100,000 with at most 2 decimal places.',
+    notFound: 'This governorate no longer exists.',
+    empty: 'There are no governorates yet.',
   },
   auth: {
     loginTitle: 'Log in',
@@ -268,13 +307,11 @@ export const en = {
     passwordMax: 'Password must be at most 128 characters.',
     passwordLetter: 'Password must contain at least one letter.',
     passwordDigit: 'Password must contain at least one digit.',
-    cityRequired: 'City is required.',
-    cityMin: 'City must be at least 2 characters.',
-    cityMax: 'City must be at most 100 characters.',
     addressRequired: 'Address is required.',
     addressMin: 'Address must be at least 5 characters.',
     addressMax: 'Address must be at most 300 characters.',
     notesMax: 'Notes must be at most 500 characters.',
+    governorateRequired: 'Choose your governorate.',
     /** Shown instead of an API field message that has no translation. */
     invalidField: 'Please check this field.',
   },

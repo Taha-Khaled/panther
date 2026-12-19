@@ -9,6 +9,6 @@ describe('apiFieldErrors', () => {
   })
 
   it('shows a translated message instead when one is given', () => {
-    expect(apiFieldErrors(source, ['city', 'notes'], 'يرجى مراجعة هذا الحقل.')).toEqual({ city: 'يرجى مراجعة هذا الحقل.' })
+    expect(apiFieldErrors(source, ['city', 'notes'], 'راجع الخانة دي.')).toEqual({ city: 'راجع الخانة دي.' })
   })
 })

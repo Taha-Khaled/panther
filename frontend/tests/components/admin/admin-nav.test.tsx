@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { describe, expect, it, vi } from 'vitest'
 import { AdminNav } from '@/components/admin/admin-nav'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }))
 
@@ -25,8 +26,24 @@ describe('AdminNav', () => {
       ['Products', '/admin/products'],
       ['Categories', '/admin/categories'],
       ['Orders', '/admin/orders'],
+      ['Shipping', '/admin/shipping'],
       ['View store', '/'],
     ])
+  })
+
+  it('names the links in Arabic for an Arabic visitor', () => {
+    vi.mocked(usePathname).mockReturnValue('/admin/orders')
+    renderWithI18n(<AdminNav />, 'ar')
+    const nav = screen.getByRole('navigation', { name: 'الإدارة' })
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
+      'لوحة التحكم',
+      'المنتجات',
+      'الأقسام',
+      'الطلبات',
+      'الشحن',
+      'روح للمتجر',
+    ])
+    expect(current(nav)).toEqual(['الطلبات'])
   })
 
   it.each([

@@ -17,6 +17,11 @@ const imagesBaseUrl = new URL(requireEnv('IMAGES_BASE_URL'))
 const nextConfig: NextConfig = {
   // Self-contained server.js + minimal node_modules for IIS HttpPlatformHandler hosting (MonsterASP).
   output: 'standalone',
+  experimental: {
+    // The proxy (src/proxy.ts) buffers request bodies up to this size; the admin image upload route
+    // takes a 10 MiB image plus the multipart form around it (MAX_UPLOAD_BYTES), so leave room.
+    proxyClientMaxBodySize: '11mb',
+  },
   images: {
     remotePatterns: [new URL(`${imagesBaseUrl.origin}/images/**`)],
     dangerouslyAllowLocalIP: LOCAL_HOSTS.has(imagesBaseUrl.hostname),

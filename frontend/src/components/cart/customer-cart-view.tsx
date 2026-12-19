@@ -69,10 +69,11 @@ export function CustomerCartView({ cart }: Readonly<{ cart: CartView }>) {
         )}
         <CartLines lines={cart.lines} onQuantityChange={changeQuantity} onRemove={remove} pendingKey={busyKey} />
         <div>
-          <ClearCartButton onConfirm={() => run(CLEAR_KEY, clearCartAction)} disabled={busyKey === CLEAR_KEY} />
+          <ClearCartButton onConfirm={() => run(CLEAR_KEY, clearCartAction)} loading={busyKey === CLEAR_KEY} />
         </div>
       </div>
-      <CartSummary cart={cart}>
+      {/* Shipping depends on the governorate, chosen at checkout: no fee or total here. */}
+      <CartSummary cart={{ subtotal: cart.subtotal, shipping: null }}>
         <CheckoutAction canCheckout={shipping?.canCheckout ?? false} />
       </CartSummary>
     </div>

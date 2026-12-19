@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import NewProductPage, { metadata } from '@/app/admin/products/new/page'
+import NewProductPage, { generateMetadata } from '@/app/admin/products/new/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
@@ -21,7 +21,7 @@ beforeEach(() => {
 describe('new product page (US2)', () => {
   it('shows the empty product form with the categories from the lookups', async () => {
     render(await NewProductPage())
-    expect(metadata.title).toBe('New product')
+    expect((await generateMetadata()).title).toBe('New product')
     expect(screen.getByRole('heading', { level: 1, name: 'New product' })).toBeInTheDocument()
     expect(screen.getByText(/New products start inactive/)).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'T-Shirts' })).toBeInTheDocument()

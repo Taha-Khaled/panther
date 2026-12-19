@@ -14,9 +14,10 @@ function statusText(status: CartLineStatus, maxQuantity: number, { t, format }: 
 
 /**
  * What changed in the cart since the customer opened checkout (409 `cartChanged`, spec AC 7): nothing
- * was ordered and nothing charged; they fix the cart and try again.
+ * was ordered and nothing charged; they fix the cart and try again. A guest's cart is fixed for them
+ * (`adjusted`), so they can place the order again from here.
  */
-export function ChangedItems({ items }: Readonly<{ items: readonly ChangedItem[] }>) {
+export function ChangedItems({ items, adjusted = false }: Readonly<{ items: readonly ChangedItem[]; adjusted?: boolean }>) {
   const i18n = useI18n()
   const { t } = i18n
   return (
@@ -36,6 +37,8 @@ export function ChangedItems({ items }: Readonly<{ items: readonly ChangedItem[]
           })}
         </ul>
       )}
+      {/* The guest cart was already changed to what can be bought: they can order again here. */}
+      {adjusted && <p>{t.guestCheckout.cartAdjusted}</p>}
       <Link href="/cart" className="font-medium underline underline-offset-4">
         {t.checkout.reviewCart}
       </Link>

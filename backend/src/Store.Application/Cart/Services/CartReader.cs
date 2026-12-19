@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Store.Application.Cart.Responses;
 using Store.Application.Common;
 using Store.Domain;
@@ -11,7 +10,7 @@ namespace Store.Application.Cart.Services;
 /// price, the main image for the line's color, and the status and purchasable quantity computed in
 /// SQL, so the exact stock never leaves the database.
 /// </summary>
-public sealed class CartReader(IAppDbContext db, IOptions<ShopOptions> shopOptions)
+public sealed class CartReader(IAppDbContext db)
 {
     public async Task<CartResponse> GetAsync(int userId, CancellationToken cancellationToken = default)
     {
@@ -45,16 +44,18 @@ public sealed class CartReader(IAppDbContext db, IOptions<ShopOptions> shopOptio
                 : CartItemStatus.Available))
             .ToListAsync(cancellationToken);
 
-        return Summarize(items, shopOptions.Value.ShippingFee);
+        return Summarize(items);
     }
 
-    /// <summary>Subtotal of available lines; the fee applies only when something can be bought.</summary>
-    private static CartResponse Summarize(List<CartItemResponse> items, decimal configuredFee)
+    /// <summary>
+    /// Subtotal of available lines. The shipping fee depends on the governorate chosen at checkout,
+    /// so the cart always reports a fee of 0 and a total equal to the subtotal.
+    /// </summary>
+    private static CartResponse Summarize(List<CartItemResponse> items)
     {
         var subtotal = items.Where(item => item.Status == CartItemStatus.Available).Sum(item => item.LineTotal);
-        var shippingFee = subtotal > 0 ? configuredFee : 0m;
         var canCheckout = items.Count > 0 && items.TrueForAll(item => item.Status == CartItemStatus.Available);
 
-        return new CartResponse(items, items.Count, subtotal, shippingFee, subtotal + shippingFee, canCheckout);
+        return new CartResponse(items, items.Count, subtotal, 0m, subtotal, canCheckout);
     }
 }

@@ -2,44 +2,22 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { type AdminActionResult, CHECK_FIELDS_MESSAGE, type CodeMessages, invalidInput } from '@/lib/admin/action-result'
+import { getI18n } from '@/i18n/server'
+import { type AdminActionResult, type CodeMessages, invalidInput } from '@/lib/admin/action-result'
 import { apiFailure } from '@/lib/admin/api-failure'
 import { isUrlId } from '@/lib/admin/id'
 import { getAdminProduct } from '@/lib/api/admin/products'
 import type { StockChangedDetails } from '@/lib/api/admin/types'
 import { addVariant, deleteVariant, updateVariantStock } from '@/lib/api/admin/variants'
-import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { isApiError } from '@/lib/api/errors'
-import { NEW_VARIANT_FIELDS, newVariantSchema, stockEditSchema } from './schema'
+import { NEW_VARIANT_FIELDS, variantSchemas } from './schema'
 
 // Variants and stock (specs/007-frontend-admin/contracts/server-actions.md "Variants"; research R7,
 // R8). Each input also carries the product id: it names the page to come back to after a 401, so it
-// must pass the same id rule as the address (`parseId`) before it is put in that path.
-
-const PRODUCT_GONE_MESSAGE = 'This product no longer exists.'
-const VARIANT_GONE_MESSAGE = 'This variant no longer exists.'
-const LAST_VARIANT_NOTICE = "That was the product's last variant, so the product was deactivated."
-
-const ADD_MESSAGES: CodeMessages = {
-  validationFailed: CHECK_FIELDS_MESSAGE,
-  variantAlreadyExists: 'This product already has that color and size.',
-  productNotFound: PRODUCT_GONE_MESSAGE,
-}
-const STOCK_MESSAGES: CodeMessages = {
-  validationFailed: CHECK_FIELDS_MESSAGE,
-  variantNotFound: VARIANT_GONE_MESSAGE,
-}
-const DELETE_MESSAGES: CodeMessages = {
-  variantInUse: "This variant has been ordered, so it can't be deleted. Set its stock to 0 instead.",
-  stockChanged: 'Please try again.',
-  variantNotFound: VARIANT_GONE_MESSAGE,
-  productNotFound: PRODUCT_GONE_MESSAGE,
-}
+// must pass the same id rule as the address (`parseId`) before it is put in that path. Messages are
+// in the admin's language.
 
 const productIdSchema = z.object({ productId: z.number().refine(isUrlId) })
-const addSchema = newVariantSchema.extend(productIdSchema.shape)
-const stockInputSchema = stockEditSchema.extend(productIdSchema.shape)
-const deleteSchema = stockEditSchema.pick({ variantId: true }).extend(productIdSchema.shape)
 
 const editPath = (productId: number) => `/admin/products/${productId}`
 
@@ -48,16 +26,41 @@ function isStockChanged(details: unknown): details is StockChangedDetails {
   return typeof value?.stock === 'number' && typeof value.version === 'string'
 }
 
+async function text() {
+  const { t, format } = await getI18n()
+  const a = t.admin
+  const schemas = variantSchemas(a.validation)
+  const messages = {
+    add: {
+      validationFailed: a.common.checkFields,
+      variantAlreadyExists: a.variants.alreadyExists,
+      productNotFound: a.common.productGone,
+    } satisfies CodeMessages,
+    stock: {
+      validationFailed: a.common.checkFields,
+      variantNotFound: a.variants.gone,
+    } satisfies CodeMessages,
+    delete: {
+      variantInUse: a.variants.inUse,
+      stockChanged: a.common.tryAgain,
+      variantNotFound: a.variants.gone,
+      productNotFound: a.common.productGone,
+    } satisfies CodeMessages,
+  }
+  return { a, errors: t.errors, format, schemas, messages }
+}
+
 /** Adds a color and size with its starting stock. */
 export async function addVariantAction(input: unknown): Promise<AdminActionResult> {
-  const parsed = addSchema.safeParse(input)
-  if (!parsed.success) return invalidInput(parsed.error)
+  const { a, errors, schemas, messages } = await text()
+  const parsed = schemas.newVariant.extend(productIdSchema.shape).safeParse(input)
+  if (!parsed.success) return invalidInput(parsed.error, a.common.checkFields)
   const { productId, ...variant } = parsed.data
 
   try {
     await addVariant(productId, variant)
   } catch (error) {
-    return apiFailure(error, editPath(productId), ADD_MESSAGES, NEW_VARIANT_FIELDS)
+    return apiFailure(error, editPath(productId), messages.add, NEW_VARIANT_FIELDS, errors)
   }
 
   revalidatePath('/', 'layout')
@@ -70,8 +73,9 @@ export async function addVariantAction(input: unknown): Promise<AdminActionResul
  * again on purpose (FR-019, SC-003). Nothing is retried here.
  */
 export async function updateStockAction(input: unknown): Promise<AdminActionResult> {
-  const parsed = stockInputSchema.safeParse(input)
-  if (!parsed.success) return invalidInput(parsed.error)
+  const { a, errors, format, schemas, messages } = await text()
+  const parsed = schemas.stockEdit.extend(productIdSchema.shape).safeParse(input)
+  if (!parsed.success) return invalidInput(parsed.error, a.common.checkFields)
   const { productId, variantId, stock, version } = parsed.data
 
   try {
@@ -81,11 +85,11 @@ export async function updateStockAction(input: unknown): Promise<AdminActionResu
       const current = error.details
       return {
         ok: false,
-        message: `Stock changed to ${current.stock} since you opened this page.`,
+        message: format(a.variants.stockChanged, { stock: current.stock }),
         conflict: { currentStock: current.stock, version: current.version },
       }
     }
-    return apiFailure(error, editPath(productId), STOCK_MESSAGES, ['stock'])
+    return apiFailure(error, editPath(productId), messages.stock, ['stock'], errors)
   }
 
   revalidatePath('/', 'layout')
@@ -97,21 +101,22 @@ export async function updateStockAction(input: unknown): Promise<AdminActionResu
  * to tell the admin when its last variant took it out of the store (research R7).
  */
 export async function deleteVariantAction(input: unknown): Promise<AdminActionResult> {
-  const parsed = deleteSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, message: GENERIC_ERROR_MESSAGE }
+  const { a, errors, schemas, messages } = await text()
+  const parsed = schemas.stockEdit.pick({ variantId: true }).extend(productIdSchema.shape).safeParse(input)
+  if (!parsed.success) return { ok: false, message: errors.generic }
   const { productId, variantId } = parsed.data
 
   let deactivated: boolean
   try {
     const before = await getAdminProduct(productId)
-    if (!before) return { ok: false, message: PRODUCT_GONE_MESSAGE }
+    if (!before) return { ok: false, message: a.common.productGone }
     await deleteVariant(variantId)
     const after = await getAdminProduct(productId)
     deactivated = before.isActive && after?.isActive === false
   } catch (error) {
-    return apiFailure(error, editPath(productId), DELETE_MESSAGES)
+    return apiFailure(error, editPath(productId), messages.delete, [], errors)
   }
 
   revalidatePath('/', 'layout')
-  return deactivated ? { ok: true, notice: LAST_VARIANT_NOTICE } : { ok: true }
+  return deactivated ? { ok: true, notice: a.variants.lastVariant } : { ok: true }
 }

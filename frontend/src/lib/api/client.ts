@@ -24,6 +24,8 @@ export interface ApiRequest {
    * sets the `multipart/form-data` boundary. Not combined with `body`.
    */
   formData?: FormData
+  /** The shopper's IP, for the API's per-shopper abuse limit on anonymous endpoints. */
+  clientIp?: string
 }
 
 function buildUrl(baseUrl: string, path: string, query: ApiRequest['query']): URL {
@@ -40,6 +42,7 @@ function buildUrl(baseUrl: string, path: string, query: ApiRequest['query']): UR
 async function buildHeaders(request: ApiRequest): Promise<Headers> {
   const headers = new Headers({ Accept: 'application/json' })
   if (request.body !== undefined) headers.set('Content-Type', 'application/json')
+  if (request.clientIp) headers.set('X-Client-IP', request.clientIp)
   if (request.accessToken) {
     headers.set('Authorization', `Bearer ${request.accessToken}`)
     return headers

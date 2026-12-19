@@ -47,7 +47,7 @@ test('a visitor with a guest cart logs in: the lines move to the server cart and
 
   await cartLink(page).click()
   await expect(page.getByRole('link', { name: 'Basic Ribbed Top' })).toBeVisible()
-  await expect(summaryValue(page, 'Total')).toHaveText(/EGP.650\.00/)
+  await expect(summaryValue(page, 'Subtotal')).toHaveText(/EGP.600\.00/)
 
   // AC 12: no token is readable by scripts, and the merge cookie is gone once it was used.
   const cookies = await page.evaluate(() => document.cookie)
@@ -100,8 +100,8 @@ test('a customer adds to and edits the server cart (US2-5, US2-6)', async ({ pag
   await page.getByRole('button', { name: 'Increase quantity of Basic Ribbed Top' }).click()
   await expect(cartLink(page)).toHaveAccessibleName('Cart, 2 items')
   await expect(summaryValue(page, 'Subtotal')).toHaveText(/EGP.600\.00/)
-  await expect(summaryValue(page, 'Shipping')).toHaveText(/EGP.50\.00/)
-  await expect(summaryValue(page, 'Total')).toHaveText(/EGP.650\.00/)
+  // Shipping depends on the governorate, chosen at checkout.
+  await expect(page.getByText('Shipping is calculated at checkout.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout')
 
   await page.getByRole('button', { name: 'Remove Basic Ribbed Top' }).click()

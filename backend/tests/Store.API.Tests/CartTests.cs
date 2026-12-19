@@ -24,8 +24,8 @@ public class CartTests(StoreApiFactory factory) : IClassFixture<StoreApiFactory>
         line.Status.ShouldBe("available");
         first.ItemCount.ShouldBe(1);
         first.Subtotal.ShouldBe(600m);
-        first.ShippingFee.ShouldBe(50m);
-        first.Total.ShouldBe(650m);
+        first.ShippingFee.ShouldBe(0m); // chosen at checkout with the governorate
+        first.Total.ShouldBe(600m);
         first.CanCheckout.ShouldBeTrue();
 
         var five = await (await client.AddToCartAsync(topId, 3)).ReadCartAsync();

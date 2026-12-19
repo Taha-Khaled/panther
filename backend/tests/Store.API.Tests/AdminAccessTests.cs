@@ -21,7 +21,7 @@ public partial class AdminAccessTests(StoreApiFactory factory) : IClassFixture<S
     private const string NameBody = """{ "name": "Access Test" }""";
     private const string ProductBody = """{ "name": "Access Test", "price": 100, "categoryId": 4, "isFeatured": false }""";
 
-    /// <summary>All 19 admin endpoints of contracts/api.md, with a valid-looking body where one is needed.</summary>
+    /// <summary>All 21 admin endpoints of contracts/api.md, with a valid-looking body where one is needed.</summary>
     public static TheoryData<string, string, string?> Endpoints => new()
     {
         { "GET", "/api/admin/lookups", null },
@@ -42,7 +42,9 @@ public partial class AdminAccessTests(StoreApiFactory factory) : IClassFixture<S
         { "GET", "/api/admin/orders", null },
         { "GET", "/api/admin/orders/1", null },
         { "PATCH", "/api/admin/orders/1/status", """{ "status": "Confirmed" }""" },
-        { "GET", "/api/admin/dashboard", null }
+        { "GET", "/api/admin/dashboard", null },
+        { "GET", "/api/admin/governorates", null },
+        { "PUT", "/api/admin/governorates/1", """{ "shippingFee": 60 }""" }
     };
 
     [Theory]

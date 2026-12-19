@@ -8,7 +8,8 @@ namespace Store.Application.Orders.Services;
 /// <summary>
 /// Order → <see cref="OrderDetailsResponse"/> from the stored snapshots only (research R12). One
 /// definition serves both SQL projections (<see cref="ToDetailsExpression"/>) and orders already in
-/// memory (<see cref="ToDetails"/>). A customer may cancel only a Pending order.
+/// memory (<see cref="ToDetails"/>). A customer may cancel only a Pending order; a guest order has
+/// no cancel endpoint, so it is never cancellable by its buyer.
 /// </summary>
 public static class OrderMapping
 {
@@ -22,6 +23,7 @@ public static class OrderMapping
             order.ShippingName,
             order.ShippingPhone,
             order.City,
+            order.GovernorateId,
             order.AddressLine,
             order.Notes,
             order.Items
@@ -38,7 +40,7 @@ public static class OrderMapping
             order.Subtotal,
             order.ShippingFee,
             order.Total,
-            order.Status == OrderStatus.Pending);
+            order.Status == OrderStatus.Pending && order.UserId != null);
 
     private static readonly Func<Order, OrderDetailsResponse> Compiled = ToDetailsExpression.Compile();
 

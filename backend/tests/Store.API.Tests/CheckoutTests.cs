@@ -39,6 +39,8 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         order.Total.ShouldBe(650m);
         order.CanCancel.ShouldBeTrue();
         order.ShippingName.ShouldBe("Test Customer");
+        order.City.ShouldBe(ShoppingClient.CairoNameAr);
+        order.GovernorateId.ShouldBe(ShoppingClient.CairoGovernorateId);
         order.Notes.ShouldBeNull();
         order.CreatedAt.ShouldBe(order.UpdatedAt);
 
@@ -53,6 +55,8 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         stored.UserId.ShouldBe(auth.User.Id);
         stored.Status.ShouldBe(OrderStatus.Pending);
         stored.Total.ShouldBe(650m);
+        stored.GovernorateId.ShouldBe(ShoppingClient.CairoGovernorateId);
+        stored.GuestAccessToken.ShouldBeNull();
         stored.Items.ShouldHaveSingleItem().UnitPrice.ShouldBe(300m);
     }
 
@@ -76,7 +80,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "Test Customer",
             shippingPhone = "+20abc",
-            city = (string?)null,
+            governorateId = 0,
             addressLine = "12 Tahrir Street",
             notes = new string('n', 501)
         });
@@ -85,7 +89,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var error = await response.ReadErrorAsync();
         error.Code.ShouldBe("validationFailed");
-        error.Errors.ShouldNotBeNull().Keys.ShouldBe(["shippingPhone", "city", "notes"], ignoreOrder: true);
+        error.Errors.ShouldNotBeNull().Keys.ShouldBe(["shippingPhone", "governorateId", "notes"], ignoreOrder: true);
     }
 
     [Fact]
@@ -97,7 +101,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.ReadErrorAsync()).Errors.ShouldNotBeNull().Keys
-            .ShouldBe(["shippingName", "shippingPhone", "city", "addressLine"], ignoreOrder: true);
+            .ShouldBe(["shippingName", "shippingPhone", "governorateId", "addressLine"], ignoreOrder: true);
     }
 
     [Fact]
@@ -122,14 +126,14 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "  A  ",
             shippingPhone = "  ",
-            city = " C ",
+            governorateId = -1,
             addressLine = "  12  ",
             notes = (string?)null
         });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.ReadErrorAsync()).Errors.ShouldNotBeNull().Keys
-            .ShouldBe(["shippingName", "shippingPhone", "city", "addressLine"], ignoreOrder: true);
+            .ShouldBe(["shippingName", "shippingPhone", "governorateId", "addressLine"], ignoreOrder: true);
     }
 
     [Fact]
@@ -206,7 +210,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "  Mona Ali ",
             shippingPhone = " 01000000003 ",
-            city = " Giza ",
+            governorateId = 2, // Giza
             addressLine = "  5 Pyramids Road  ",
             notes = "  Call before delivery  "
         });
@@ -215,7 +219,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         var order = await response.ReadOrderAsync();
         order.ShippingName.ShouldBe("Mona Ali");
         order.ShippingPhone.ShouldBe("01000000003");
-        order.City.ShouldBe("Giza");
+        order.City.ShouldBe("الجيزة");
         order.AddressLine.ShouldBe("5 Pyramids Road");
         order.Notes.ShouldBe("Call before delivery");
 
@@ -234,7 +238,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "Test Customer",
             shippingPhone = "+201000000000",
-            city = "Cairo",
+            governorateId = ShoppingClient.CairoGovernorateId,
             addressLine = "12 Tahrir Street",
             notes = "   "
         });
@@ -256,6 +260,28 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
 
         OrderRecords.NumberOf(second.OrderNumber).ShouldBeGreaterThan(OrderRecords.NumberOf(first.OrderNumber));
         second.Id.ShouldBeGreaterThan(first.Id);
+    }
+
+    [Fact]
+    public async Task UnknownGovernorate_Returns400OnGovernorateId_AndKeepsTheCart()
+    {
+        var (client, _) = await factory.NewCustomerAsync();
+        await client.AddToCartAsync(await factory.VariantIdAsync(RibbedTopWhiteS), 1);
+
+        var response = await client.CheckoutAsync(new
+        {
+            shippingName = "Test Customer",
+            shippingPhone = "+201000000000",
+            governorateId = 999,
+            addressLine = "12 Tahrir Street",
+            notes = (string?)null
+        });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var error = await response.ReadErrorAsync();
+        error.Code.ShouldBe("validationFailed");
+        error.Errors.ShouldNotBeNull().Keys.ShouldBe(["governorateId"]);
+        (await client.GetCartAsync()).ItemCount.ShouldBe(1);
     }
 
     private async Task SetStockAsync(string sku, int stock)

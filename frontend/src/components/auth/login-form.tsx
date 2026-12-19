@@ -58,7 +58,7 @@ export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
         error={errors.password?.message}
         {...register('password')}
       />
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" loading={pending}>
         {pending ? t.auth.loggingIn : t.auth.logIn}
       </Button>
     </form>

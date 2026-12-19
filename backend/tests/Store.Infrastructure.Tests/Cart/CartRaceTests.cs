@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Shouldly;
 using Store.Application.Cart.Requests;
 using Store.Application.Cart.Services;
@@ -83,7 +82,7 @@ public class CartRaceTests : IAsyncLifetime
         await using var context = CreateContext(new InsertSameLineFirst(_db, _userId, _variantId));
         var service = new CartMergeService(
             context,
-            new CartReader(context, Options.Create(new ShopOptions())),
+            new CartReader(context),
             new MergeCartRequestValidator(),
             _time,
             NullLogger<CartMergeService>.Instance);
@@ -106,7 +105,7 @@ public class CartRaceTests : IAsyncLifetime
     private CartService CreateService(AppDbContext context) =>
         new(
             context,
-            new CartReader(context, Options.Create(new ShopOptions())),
+            new CartReader(context),
             new AddCartItemRequestValidator(),
             new UpdateCartItemRequestValidator(),
             _time,

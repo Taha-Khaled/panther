@@ -337,9 +337,9 @@ export function fakeJpgFile(): TestFile {
   return { name: 'not-an-image.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('This is plain text, not an image.') }
 }
 
-/** One byte over the 5 MiB upload limit. */
+/** One byte over the 10 MiB upload limit. */
 export function oversizeImageFile(): TestFile {
-  return { name: 'too-large.png', mimeType: 'image/png', buffer: Buffer.alloc(5 * 1024 * 1024 + 1) }
+  return { name: 'too-large.png', mimeType: 'image/png', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) }
 }
 
 /**
@@ -366,9 +366,11 @@ export async function placeOrderAsNewCustomer(
       const added = await api.post('/api/cart/items', { headers, data: line })
       expect(added.ok(), `add variant ${line.variantId} to the cart`).toBe(true)
     }
+    // The first governorate of the API's list (shipping depends on it).
+    const governorates = (await (await api.get('/api/governorates')).json()) as { id: number }[]
     const placed = await api.post('/api/orders', {
       headers,
-      data: { shippingName: NEW_CUSTOMER_NAME, shippingPhone: '+201001234567', city: 'Cairo', addressLine: '12 Tahrir Street' },
+      data: { shippingName: NEW_CUSTOMER_NAME, shippingPhone: '+201001234567', governorateId: governorates[0].id, addressLine: '12 Tahrir Street' },
     })
     expect(placed.ok(), 'place the order').toBe(true)
     const order = (await placed.json()) as { id: number; orderNumber: string }

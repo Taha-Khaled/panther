@@ -18,7 +18,7 @@ vi.mock('next/headers', () => ({ cookies: async () => jar }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 const API = 'http://api.test'
-const shipping = { shippingName: 'أحمد', shippingPhone: '+201000000002', city: 'القاهرة', addressLine: '12 شارع التحرير', notes: '' }
+const shipping = { shippingName: 'أحمد', shippingPhone: '+201000000002', governorateId: 1, addressLine: '12 شارع التحرير', notes: '' }
 
 beforeEach(() => {
   jar = createCookieJar({ locale: 'ar' })
@@ -28,13 +28,13 @@ describe('auth actions in Arabic', () => {
   it('checks the fields again with Arabic messages', async () => {
     await expect(loginAction({ phone: '', password: '' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { phone: 'رقم الهاتف مطلوب.', password: 'كلمة المرور مطلوبة.' },
+      fieldErrors: { phone: 'اكتب رقم الموبايل.', password: 'اكتب الباسورد.' },
     })
     const result = await registerAction({ fullName: 'A', phone: '0100', email: 'not-an-email', password: 'abcdefgh' })
     expect(result.fieldErrors).toEqual({
-      fullName: 'يجب ألا يقل الاسم بالكامل عن حرفين.',
-      email: 'أدخل بريدًا إلكترونيًا صحيحًا.',
-      password: 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.',
+      fullName: 'الاسم لازم يكون حرفين على الأقل.',
+      email: 'اكتب إيميل صحيح.',
+      password: 'الباسورد لازم يكون فيه رقم واحد على الأقل.',
     })
   })
 
@@ -42,12 +42,12 @@ describe('auth actions in Arabic', () => {
     server.use(http.post(`${API}/api/auth/login`, () => apiError(401, 'invalidCredentials', 'Invalid credentials.')))
     await expect(loginAction({ phone: '0100', password: 'wrong123' })).resolves.toEqual({
       ok: false,
-      formError: 'رقم الهاتف أو كلمة المرور غير صحيحة.',
+      formError: 'رقم الموبايل أو الباسورد غلط.',
     })
     server.use(http.post(`${API}/api/auth/register`, () => apiError(409, 'phoneAlreadyExists', 'Exists.')))
     await expect(registerAction({ fullName: 'أحمد علي', phone: '0100', email: '', password: 'abc12345' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { phone: 'يوجد حساب مسجل بهذا الرقم بالفعل.' },
+      fieldErrors: { phone: 'فيه حساب متسجل بالرقم ده قبل كده.' },
     })
   })
 
@@ -59,7 +59,7 @@ describe('auth actions in Arabic', () => {
     )
     await expect(loginAction({ phone: '0100', password: 'abc12345' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { password: 'يرجى مراجعة هذا الحقل.' },
+      fieldErrors: { password: 'راجع الخانة دي.' },
     })
   })
 })
@@ -70,23 +70,23 @@ describe('cart actions in Arabic', () => {
   it('explains stock limits in Arabic', async () => {
     await expect(addToCartAction({ variantId: TSHIRT_BLACK_M, quantity: 2 })).resolves.toEqual({
       ok: false,
-      message: 'المتاح 1 فقط إجمالًا.',
+      message: 'المتاح كله 1 بس.',
     })
     await expect(addToCartAction({ variantId: TSHIRT_WHITE_L, quantity: 1 })).resolves.toEqual({
       ok: false,
-      message: 'نفدت كمية هذا المقاس.',
+      message: 'المقاس ده خلص.',
     })
     server.use(http.post(`${API}/api/cart/items`, () => apiError(409, 'insufficientStock', 'Not enough stock.')))
     await expect(addToCartAction({ variantId: 1, quantity: 1 })).resolves.toEqual({
       ok: false,
-      message: 'الكمية المتوفرة من هذا المنتج غير كافية.',
+      message: 'الكمية المتاحة من المنتج ده مش كفاية.',
     })
   })
 
   it('refuses invalid input with the Arabic generic message', async () => {
-    await expect(addToCartAction({ variantId: 'x' })).resolves.toEqual({ ok: false, message: 'حدث خطأ ما. حاول مرة أخرى.' })
+    await expect(addToCartAction({ variantId: 'x' })).resolves.toEqual({ ok: false, message: 'حصلت مشكلة، جرب تاني.' })
     server.use(http.delete(`${API}/api/cart/items/:id`, () => apiError(500, 'internalError', 'Boom.')))
-    await expect(removeCartItemAction({ itemId: 1 })).resolves.toEqual({ ok: false, message: 'حدث خطأ ما. حاول مرة أخرى.' })
+    await expect(removeCartItemAction({ itemId: 1 })).resolves.toEqual({ ok: false, message: 'حصلت مشكلة، جرب تاني.' })
   })
 })
 
@@ -94,15 +94,15 @@ describe('order actions in Arabic', () => {
   beforeEach(() => writeSession(jar, authResponse(customerUser)))
 
   it('checks the shipping details again with Arabic messages', async () => {
-    await expect(placeOrderAction({ ...shipping, city: '', addressLine: 'abc' })).resolves.toEqual({
+    await expect(placeOrderAction({ ...shipping, governorateId: Number.NaN, addressLine: 'abc' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { city: 'المدينة مطلوبة.', addressLine: 'يجب ألا يقل العنوان عن 5 أحرف.' },
+      fieldErrors: { governorateId: 'اختار محافظتك.', addressLine: 'العنوان لازم يكون 5 حروف على الأقل.' },
     })
   })
 
   it("replaces the API's field messages and names unknown changed items in Arabic", async () => {
-    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { city: ['City is too short.'] })))
-    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, fieldErrors: { city: 'يرجى مراجعة هذا الحقل.' } })
+    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { governorateId: ['Unknown governorate.'] })))
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, fieldErrors: { governorateId: 'راجع الخانة دي.' } })
 
     server.use(
       http.post(`${API}/api/orders`, () =>
@@ -113,15 +113,15 @@ describe('order actions in Arabic', () => {
     expect(result).toMatchObject({ changedItems: [{ name: 'منتج', status: 'unavailable' }] })
 
     server.use(http.post(`${API}/api/orders`, () => apiError(409, 'checkoutConflict', 'Conflict.')))
-    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: 'حاول مرة أخرى.' })
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: 'جرب تاني.' })
   })
 
   it('explains a failed cancellation in Arabic', async () => {
-    await expect(cancelOrderAction({ orderId: 0 })).resolves.toEqual({ ok: false, message: 'حدث خطأ ما. حاول مرة أخرى.' })
+    await expect(cancelOrderAction({ orderId: 0 })).resolves.toEqual({ ok: false, message: 'حصلت مشكلة، جرب تاني.' })
     server.use(http.post(`${API}/api/orders/:id/cancel`, () => apiError(409, 'orderCannotBeCancelled', 'No.')))
     await expect(cancelOrderAction({ orderId: 5 })).resolves.toEqual({
       ok: false,
-      message: 'لم يعد من الممكن إلغاء هذا الطلب.',
+      message: 'الطلب ده مبقاش ينفع يتلغي.',
     })
   })
 })

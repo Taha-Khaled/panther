@@ -13,9 +13,6 @@ import { CartSummary } from './cart-summary'
 import { ClearCartButton } from './clear-cart-button'
 import { EmptyCart } from './empty-cart'
 
-/** After login the visitor comes back to checkout with their cart merged (spec FR-016). */
-export const GUEST_CHECKOUT_HREF = '/login?returnUrl=%2Fcheckout'
-
 type Resolved = { lines: readonly GuestLine[]; cart: CartView | null }
 
 const noSubscription = () => () => {}
@@ -69,6 +66,7 @@ export function GuestCartView() {
   const updating = resolved.lines !== lines
   const changeQuantity = (line: CartLineView, quantity: number) => setGuestQuantity(line.variantId, quantity)
   const remove = (line: CartLineView) => removeFromGuestCart(line.variantId)
+  const canCheckout = resolved.cart.lines.every((line) => line.status === 'available')
 
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_20rem]" aria-busy={updating}>
@@ -81,9 +79,19 @@ export function GuestCartView() {
         </div>
       </div>
       <CartSummary cart={resolved.cart}>
-        <Button asChild size="lg" className="h-11">
-          <Link href={GUEST_CHECKOUT_HREF}>{t.cart.logInToCheckout}</Link>
-        </Button>
+        {/* Visitors check out without an account (guest checkout). */}
+        {canCheckout ? (
+          <Button asChild size="lg" className="h-11">
+            <Link href="/checkout">{t.cart.checkout}</Link>
+          </Button>
+        ) : (
+          <>
+            <Button size="lg" className="h-11" disabled>
+              {t.cart.checkout}
+            </Button>
+            <p className="text-sm text-muted-foreground">{t.cart.fixItems}</p>
+          </>
+        )}
       </CartSummary>
     </div>
   )

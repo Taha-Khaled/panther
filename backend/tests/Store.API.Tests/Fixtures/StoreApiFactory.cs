@@ -72,6 +72,7 @@ public class StoreApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:Issuer", JwtIssuer);
         builder.UseSetting("Jwt:Audience", JwtAudience);
         builder.UseSetting("Uploads:Path", UploadsPath);
+        builder.UseSetting("RateLimiting:GuestOrdersPerMinute", GuestOrdersPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         builder.ConfigureTestServices(services =>
         {
@@ -79,6 +80,9 @@ public class StoreApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<TimeProvider>(Time);
         });
     }
+
+    /// <summary>High enough that no test is rate limited unless a derived factory lowers it.</summary>
+    protected virtual int GuestOrdersPerMinute => 10_000;
 
     /// <summary>Hosting environment; derived factories may run the app outside Development.</summary>
     protected virtual string EnvironmentName => "Development";

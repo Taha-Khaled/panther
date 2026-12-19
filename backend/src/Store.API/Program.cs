@@ -34,6 +34,7 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddJwtAuthentication();
 builder.Services.AddStorePolicies();
 builder.Services.AddSwagger();
+builder.Services.AddStoreRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
@@ -55,6 +56,7 @@ app.UseUploadedImages();
 app.UseSwaggerInDevelopment();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 await app.RunAsync();

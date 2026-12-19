@@ -1,32 +1,32 @@
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { AdminNav } from '@/components/admin/admin-nav'
-import { I18nProvider } from '@/i18n/client'
-import { en } from '@/i18n/dictionaries/en'
+import { getI18n } from '@/i18n/server'
 import { getSession } from '@/lib/auth/session'
 
 /**
  * The admin area (spec FR-001, FR-002; research R13). The proxy already guards `/admin` (005 route
  * rules); the layout checks again so nothing here ever renders for anyone but an admin. The 005 site
- * header stays above it with the account menu; this adds the admin navigation.
+ * header stays above it with the account menu, the language switch and the theme toggle; this adds
+ * the admin navigation.
  *
- * The admin area is English and left-to-right whatever language the storefront is shown in, so its
- * content (and the shared components it uses) gets English text and its own direction.
+ * The admin area follows the visitor's language (the locale cookie) and its direction from the root
+ * layout, like the storefront; only what the admin typed (names of products, categories, colors)
+ * is shown as it is.
  */
 export default async function AdminLayout({ children }: Readonly<{ children: ReactNode }>) {
   const session = await getSession()
   if (!session) redirect(`/login?returnUrl=${encodeURIComponent('/admin')}`)
   if (session.user.role !== 'Admin') redirect('/not-allowed')
+  const { t } = await getI18n()
 
   return (
-    <I18nProvider locale="en" dictionary={en}>
-      <div dir="ltr" lang="en" className="grid gap-6 md:grid-cols-[12rem_1fr]">
-        <aside className="flex flex-col gap-3 md:border-r md:pr-4">
-          <h2 className="px-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">Admin area</h2>
-          <AdminNav />
-        </aside>
-        <div className="min-w-0">{children}</div>
-      </div>
-    </I18nProvider>
+    <div className="grid gap-6 md:grid-cols-[12rem_1fr]">
+      <aside className="flex flex-col gap-3 md:border-e md:pe-4">
+        <h2 className="px-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">{t.admin.layout.area}</h2>
+        <AdminNav />
+      </aside>
+      <div className="min-w-0">{children}</div>
+    </div>
   )
 }

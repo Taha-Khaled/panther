@@ -2,6 +2,7 @@
 
 import { LogOut, UserRound } from 'lucide-react'
 import Link from 'next/link'
+import { SubmitButton } from '@/components/forms/submit-button'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/client'
 import type { AuthUser } from '@/lib/api/types'
@@ -37,10 +38,10 @@ export function AccountMenu({ user }: Readonly<{ user: AccountMenuUser | null }>
         </Link>
       </Button>
       <form action={logoutAction}>
-        <Button type="submit" variant="ghost" size="sm">
+        <SubmitButton variant="ghost" size="sm">
           <LogOut aria-hidden="true" className="rtl:rotate-180" />
           {t.header.logOut}
-        </Button>
+        </SubmitButton>
       </form>
     </nav>
   )

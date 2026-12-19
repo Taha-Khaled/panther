@@ -10,7 +10,7 @@ async function placeSatinBlouseOrder(page: Page): Promise<string> {
   await addToCart(page, 'satin-blouse', 'White', 'M')
   await page.goto('/checkout')
   await page.getByLabel('Phone').fill('+201001234567')
-  await page.getByLabel('City').fill('Giza')
+  await page.getByLabel('Governorate').selectOption({ label: 'Giza' })
   await page.getByLabel('Address').fill('7 Pyramids Road')
   await page.getByRole('button', { name: 'Place order' }).click()
   await expect(page).toHaveURL(/\/account\/orders\/\d+\?placed=1$/)

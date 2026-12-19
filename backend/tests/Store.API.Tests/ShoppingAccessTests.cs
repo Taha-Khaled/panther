@@ -15,7 +15,7 @@ public class ShoppingAccessTests(StoreApiFactory factory) : IClassFixture<StoreA
     private const string QuantityBody = """{ "quantity": 1 }""";
     private const string MergeBody = """{ "items": [] }""";
     private const string ShippingBody =
-        """{ "shippingName": "Test Customer", "shippingPhone": "+201000000000", "city": "Cairo", "addressLine": "12 Tahrir Street" }""";
+        """{ "shippingName": "Test Customer", "shippingPhone": "+201000000000", "governorateId": 1, "addressLine": "12 Tahrir Street" }""";
 
     public static TheoryData<string, string, string?> Endpoints => new()
     {

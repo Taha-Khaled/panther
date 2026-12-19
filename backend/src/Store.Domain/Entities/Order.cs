@@ -19,9 +19,23 @@ public class Order
     {
     }
 
+    /// <summary>Shortest accepted guest access token (a 256-bit random value is 43 Base64Url characters).</summary>
+    public const int MinGuestAccessTokenLength = 32;
+
     public int Id { get; private set; }
     public string OrderNumber { get; private set; } = null!;
-    public int UserId { get; private set; }
+
+    /// <summary>The customer who placed the order; null for a guest order.</summary>
+    public int? UserId { get; private set; }
+
+    /// <summary>
+    /// Secret that lets a guest read their order without an account; null for a customer order.
+    /// Exactly one of <see cref="UserId"/> and this token is set.
+    /// </summary>
+    public string? GuestAccessToken { get; private set; }
+
+    /// <summary>The delivery governorate; null for orders placed before governorates existed.</summary>
+    public int? GovernorateId { get; private set; }
     public OrderStatus Status { get; private set; }
     public decimal Subtotal { get; private set; }
     public decimal ShippingFee { get; private set; }
@@ -37,8 +51,11 @@ public class Order
     /// <summary>Concurrency token: a status change made elsewhere makes a stale update fail (research R6).</summary>
     public byte[] RowVersion { get; private set; } = [];
 
-    public User User { get; private set; } = null!;
+    public User? User { get; private set; }
     public IReadOnlyCollection<OrderItem> Items => _items;
+
+    /// <summary>True when the order was placed without an account.</summary>
+    public bool IsGuest => UserId is null;
 
     /// <summary>
     /// The only way to create a new customer order: status Pending, subtotal and total computed
@@ -47,6 +64,36 @@ public class Order
     public static Order CreatePending(
         string orderNumber,
         int userId,
+        ShippingDetails shipping,
+        IReadOnlyCollection<OrderItem> items,
+        decimal shippingFee,
+        DateTime now) =>
+        CreateNew(orderNumber, userId, null, shipping, items, shippingFee, now);
+
+    /// <summary>
+    /// A new Pending order placed without an account. The guest reads it back with
+    /// <paramref name="guestAccessToken"/>, which must be at least <see cref="MinGuestAccessTokenLength"/> characters.
+    /// </summary>
+    public static Order CreateGuestPending(
+        string orderNumber,
+        string guestAccessToken,
+        ShippingDetails shipping,
+        IReadOnlyCollection<OrderItem> items,
+        decimal shippingFee,
+        DateTime now)
+    {
+        if (string.IsNullOrWhiteSpace(guestAccessToken) || guestAccessToken.Length < MinGuestAccessTokenLength)
+        {
+            throw new DomainException($"A guest order needs an access token of at least {MinGuestAccessTokenLength} characters.");
+        }
+
+        return CreateNew(orderNumber, null, guestAccessToken, shipping, items, shippingFee, now);
+    }
+
+    private static Order CreateNew(
+        string orderNumber,
+        int? userId,
+        string? guestAccessToken,
         ShippingDetails shipping,
         IReadOnlyCollection<OrderItem> items,
         decimal shippingFee,
@@ -68,7 +115,7 @@ public class Order
         }
 
         var subtotal = items.Sum(item => item.UnitPrice * item.Quantity);
-        return CreateHistorical(
+        var order = Build(
             orderNumber,
             userId,
             OrderStatus.Pending,
@@ -82,6 +129,9 @@ public class Order
             shipping.Notes,
             now,
             items);
+        order.GuestAccessToken = guestAccessToken;
+        order.GovernorateId = shipping.GovernorateId;
+        return order;
     }
 
     /// <summary>Pending → Confirmed.</summary>
@@ -124,6 +174,35 @@ public class Order
     public static Order CreateHistorical(
         string orderNumber,
         int userId,
+        OrderStatus status,
+        decimal subtotal,
+        decimal shippingFee,
+        decimal total,
+        string shippingName,
+        string shippingPhone,
+        string city,
+        string addressLine,
+        string? notes,
+        DateTime createdAt,
+        IEnumerable<OrderItem> items) =>
+        Build(
+            orderNumber,
+            userId,
+            status,
+            subtotal,
+            shippingFee,
+            total,
+            shippingName,
+            shippingPhone,
+            city,
+            addressLine,
+            notes,
+            createdAt,
+            items);
+
+    private static Order Build(
+        string orderNumber,
+        int? userId,
         OrderStatus status,
         decimal subtotal,
         decimal shippingFee,

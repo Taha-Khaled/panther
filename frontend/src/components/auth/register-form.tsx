@@ -76,7 +76,7 @@ export function RegisterForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
         {...register('password')}
       />
       <p className="-mt-2 text-xs text-muted-foreground">{t.auth.passwordHint}</p>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" loading={pending}>
         {pending ? t.auth.creating : t.auth.create}
       </Button>
     </form>

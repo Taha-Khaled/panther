@@ -1,57 +1,77 @@
 import { z } from 'zod'
+import { interpolate } from '@/i18n/format'
 import type { SaveProductInput } from '@/lib/api/admin/types'
+import { type AdminValidation, EN_ADMIN, perLanguage } from '../i18n'
 import { isSlug, MAX_SLUG_LENGTH, RESERVED_PRODUCT_SLUGS, slugify } from '../slugify'
 
 // The product details form with the API's rules (specs/007-frontend-admin/data-model.md "Form
 // models": Product `name`, `slug`, `description`, `price`, `compareAtPrice`, `categoryId`, `isFeatured`). Used by the
-// form in the browser and again by the Server Actions. Field names are the API's, so its field
-// errors land on the matching fields. Create and edit share the rules (research R1): an empty slug is
-// sent as `null`, which the API generates on create and keeps on edit; the form says which.
+// form in the browser and again by the Server Actions, each with the messages of the admin's
+// language. Field names are the API's, so its field errors land on the matching fields. Create and
+// edit share the rules (research R1): an empty slug is sent as `null`, which the API generates on
+// create and keeps on edit; the form says which.
 
 export const MAX_PRICE = 1_000_000
+const MAX_NAME = 200
 const TWO_DECIMALS = /^\d+(\.\d{1,2})?$/
 
-export const NAME_NEEDS_LETTER_MESSAGE = 'The name needs at least one letter or digit.'
-export const SLUG_FORM_MESSAGE = 'Use lowercase letters and digits, with single hyphens between words.'
-export const SLUG_RESERVED_MESSAGE = 'This slug is reserved. Choose another one.'
-export const COMPARE_AT_PRICE_MESSAGE = 'Price before discount must be higher than the price.'
+interface MoneyMessages {
+  required: string
+  positive: string
+  max: string
+  decimals: string
+}
 
-const money = (required: string, positive: string, label: string) =>
+const money = (m: MoneyMessages) =>
   z
-    .number({ error: required })
-    .positive(positive)
-    .max(MAX_PRICE, `${label} must be at most 1,000,000.`)
-    .refine((amount) => TWO_DECIMALS.test(String(amount)), `${label} can have at most 2 decimals.`)
+    .number({ error: m.required })
+    .positive(m.positive)
+    .max(MAX_PRICE, m.max)
+    .refine((amount) => TWO_DECIMALS.test(String(amount)), m.decimals)
 
-const productFields = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Name is required.')
-    .min(2, 'Name must be at least 2 characters.')
-    .max(200, 'Name must be at most 200 characters.')
-    .refine((name) => slugify(name) !== '', NAME_NEEDS_LETTER_MESSAGE),
-  slug: z
-    .string()
-    .trim()
-    .max(MAX_SLUG_LENGTH, `Slug must be at most ${MAX_SLUG_LENGTH} characters.`)
-    .refine((slug) => slug === '' || isSlug(slug), SLUG_FORM_MESSAGE)
-    .refine((slug) => !RESERVED_PRODUCT_SLUGS.includes(slug), SLUG_RESERVED_MESSAGE),
-  description: z.string().trim().max(2000, 'Description must be at most 2000 characters.'),
-  price: money('Enter a price.', 'Price must be more than 0.', 'Price'),
-  /** The price before the discount; empty (null) means no discount. */
-  compareAtPrice: money('Enter a valid price.', 'Price before discount must be more than 0.', 'Price before discount')
-    .nullish()
-    .transform((amount) => amount ?? null),
-  categoryId: z.number({ error: 'Choose a category.' }).int().positive('Choose a category.'),
-  isFeatured: z.boolean(),
-})
+function build(m: AdminValidation) {
+  const productFields = z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, m.nameRequired)
+      .min(2, m.nameMin)
+      .max(MAX_NAME, interpolate(m.nameMax, { max: MAX_NAME }))
+      .refine((name) => slugify(name) !== '', m.nameNeedsLetter),
+    slug: z
+      .string()
+      .trim()
+      .max(MAX_SLUG_LENGTH, interpolate(m.slugMax, { max: MAX_SLUG_LENGTH }))
+      .refine((slug) => slug === '' || isSlug(slug), m.slugForm)
+      .refine((slug) => !RESERVED_PRODUCT_SLUGS.includes(slug), m.slugReserved),
+    description: z.string().trim().max(2000, m.descriptionMax),
+    price: money({ required: m.priceRequired, positive: m.pricePositive, max: m.priceMax, decimals: m.priceDecimals }),
+    /** The price before the discount; empty (null) means no discount. */
+    compareAtPrice: money({ required: m.compareRequired, positive: m.comparePositive, max: m.compareMax, decimals: m.compareDecimals })
+      .nullish()
+      .transform((amount) => amount ?? null),
+    categoryId: z.number({ error: m.chooseCategory }).int().positive(m.chooseCategory),
+    isFeatured: z.boolean(),
+  })
 
-/** A price before discount must be above the price (the API's rule), shown on its field. */
-export const productSchema = productFields.refine(
-  (product) => product.compareAtPrice === null || product.compareAtPrice > product.price,
-  { path: ['compareAtPrice'], message: COMPARE_AT_PRICE_MESSAGE },
-)
+  /** A price before discount must be above the price (the API's rule), shown on its field. */
+  return productFields.refine((product) => product.compareAtPrice === null || product.compareAtPrice > product.price, {
+    path: ['compareAtPrice'],
+    message: m.compareAbove,
+  })
+}
+
+/** The product schema with one language's messages (built once per dictionary). */
+export const productSchemaFor = perLanguage(build)
+
+const m = EN_ADMIN.validation
+export const NAME_NEEDS_LETTER_MESSAGE = m.nameNeedsLetter
+export const SLUG_FORM_MESSAGE = m.slugForm
+export const SLUG_RESERVED_MESSAGE = m.slugReserved
+export const COMPARE_AT_PRICE_MESSAGE = m.compareAbove
+
+/** The English schema. */
+export const productSchema = productSchemaFor(m)
 
 /** What the form holds (before trimming). */
 export type ProductFormValues = z.input<typeof productSchema>

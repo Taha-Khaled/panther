@@ -33,16 +33,23 @@ describe('GuestCartView', () => {
     expect(await screen.findByRole('link', { name: 'Graphic Oversized Tee' })).toBeInTheDocument()
     expect(screen.getByText('Black / S')).toBeInTheDocument()
     expect(within(summary()).getByText('Subtotal').nextSibling).toHaveTextContent(/EGP.900\.00/)
-    expect(within(summary()).getByText('Shipping is added at checkout.')).toBeInTheDocument()
+    expect(within(summary()).getByText('Shipping is calculated at checkout.')).toBeInTheDocument()
   })
 
-  it('sends a visitor to log in before checkout, coming back to /checkout (FR-016)', async () => {
+  it('offers checkout without logging in (guest checkout)', async () => {
     addToGuestCart(OVERSIZED_TEE, 5)
     render(<GuestCartView />)
-    expect(await screen.findByRole('link', { name: 'Log in to check out' })).toHaveAttribute(
-      'href',
-      '/login?returnUrl=%2Fcheckout',
-    )
+    expect(await screen.findByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout')
+    expect(screen.queryByText(/Log in/)).not.toBeInTheDocument()
+  })
+
+  it('disables checkout while a line needs attention', async () => {
+    addToGuestCart(OVERSIZED_TEE, 5)
+    addToGuestCart({ variantId: 5, slug: 'retired-product', quantity: 1 }, 5)
+    render(<GuestCartView />)
+    expect(await screen.findByRole('button', { name: 'Checkout' })).toBeDisabled()
+    expect(screen.queryByRole('link', { name: 'Checkout' })).not.toBeInTheDocument()
+    expect(screen.getByText('Update or remove the items marked above to check out.')).toBeInTheDocument()
   })
 
   it('saves a quantity change in the browser and shows the new total', async () => {

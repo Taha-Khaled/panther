@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminProductsPage, { metadata } from '@/app/admin/products/page'
+import AdminProductsPage, { generateMetadata } from '@/app/admin/products/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminProduct, adminVariant } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
@@ -59,7 +59,7 @@ describe('admin products page (US2, FR-011)', () => {
   it('lists active and inactive products with the API defaults (AC 3)', async () => {
     const seen = captureProductsQuery()
     render(await page())
-    expect(metadata.title).toBe('Products')
+    expect((await generateMetadata()).title).toBe('Products')
     expect(screen.getByRole('heading', { level: 1, name: 'Products' })).toBeInTheDocument()
     expect(Object.fromEntries(seen.params!)).toEqual({ sort: 'newest', page: '1', pageSize: '20' })
     expect(rowNames()).toEqual(['Slim Fit Chinos', 'Classic Cotton T-Shirt'])

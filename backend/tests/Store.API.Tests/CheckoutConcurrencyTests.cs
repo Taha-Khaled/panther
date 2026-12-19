@@ -112,6 +112,6 @@ public class CheckoutConcurrencyTests : IAsyncLifetime
     {
         var ids = userIds.ToList();
         await using var context = _factory.CreateDbContext();
-        return await context.Orders.CountAsync(order => ids.Contains(order.UserId));
+        return await context.Orders.CountAsync(order => order.UserId != null && ids.Contains(order.UserId.Value));
     }
 }

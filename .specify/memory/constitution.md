@@ -102,10 +102,11 @@ Note: this report is review scratch material; remove it before committing the fi
 
 ## Project Context
 
-A single online store (not a multi-vendor platform) selling clothes and shoes.
-Built as a proof of concept for .NET. English only, LTR, EGP only.
-Two roles: **Admin** (store owner) and **Customer**. Guests can browse and use the cart but
-must log in to check out.
+A single online store (not a multi-vendor platform), "Panther", selling men's clothing.
+English and Egyptian Arabic (RTL) for both the storefront and the admin dashboard; EGP only.
+Two roles: **Admin** (store owner) and **Customer** (logs in by phone). Guests can browse, use
+the cart and check out without an account or an email (guest orders are read back by a random
+access token).
 
 ## Core Principles
 
@@ -188,7 +189,8 @@ and guarded by the database.
 ## Business Rules
 
 - Payment: cash on delivery only.
-- Shipping fee: fixed 50 EGP from configuration, stored on each order.
+- Shipping fee: per Egyptian governorate (27, chosen at checkout), editable by the admin,
+  stored on each order.
 - Maximum 5 units per variant per order, enforced in the backend and by a database check
   constraint.
 - Order statuses: `Pending → Confirmed → Shipped → Delivered`; `Cancelled` is allowed from

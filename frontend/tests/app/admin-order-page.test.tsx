@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminOrderPage, { metadata } from '@/app/admin/orders/[id]/page'
+import AdminOrderPage, { generateMetadata } from '@/app/admin/orders/[id]/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminOrder } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
@@ -37,6 +37,23 @@ describe('admin order details page (US5)', () => {
     ])
   })
 
+  it('marks a guest order (no account) with a Guest badge and links to no customer profile', async () => {
+    setAdminOrders([
+      adminOrder({ isGuest: true, customer: { id: null, fullName: 'Guest Buyer', email: null, phone: '01001234567' } }),
+    ])
+    render(await page('8'))
+    const customer = screen.getByRole('region', { name: 'Customer' })
+    expect(within(customer).getByText('Guest Buyer')).toBeInTheDocument()
+    expect(within(customer).getByText('Guest')).toBeInTheDocument()
+    expect(within(customer).queryByRole('link')).toBeNull()
+  })
+
+  it('shows no Guest badge for a registered customer', async () => {
+    setAdminOrders([adminOrder({ isGuest: false })])
+    render(await page('8'))
+    expect(within(screen.getByRole('region', { name: 'Customer' })).queryByText('Guest')).toBeNull()
+  })
+
   it('shows the customer, shipping, snapshot items, EGP totals and Cairo dates (AC 10, AC 11)', async () => {
     setAdminOrders([
       adminOrder({
@@ -47,9 +64,9 @@ describe('admin order details page (US5)', () => {
       }),
     ])
     render(await page('8'))
-    expect(metadata.title).toBe('Order details')
+    expect((await generateMetadata()).title).toBe('Order details')
     expect(screen.getByRole('heading', { level: 1, name: 'Order ORD-0008' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '← All orders' })).toHaveAttribute('href', '/admin/orders')
+    expect(screen.getByRole('link', { name: 'All orders' })).toHaveAttribute('href', '/admin/orders')
 
     // 22:30 UTC on 1 July is 01:30 on 2 July in Cairo (UTC+3); 09:00 UTC in November is 11:00 (UTC+2).
     expect(screen.getByText('2 Jul 2026, 01:30')).toHaveAttribute('dateTime', '2026-07-01T22:30:00Z')
