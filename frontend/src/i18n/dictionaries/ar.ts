@@ -98,6 +98,7 @@ export const ar: Dictionary = {
   home: {
     heroTitle: 'تشكيلة {store} الرجالي',
     heroBody: 'الأسعار بالجنيه المصري، والدفع كاش عند الاستلام في كل مصر.',
+    heroSteps: 'اختار القطعة، المقاس، اللون، واطلب مباشرة في خطوات بسيطة.',
     shopCollection: 'اتفرج على التشكيلة',
     newArrivals: 'وصل جديد',
     shopByCategory: 'تسوق حسب القسم',

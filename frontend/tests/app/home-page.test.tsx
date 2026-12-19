@@ -23,6 +23,8 @@ describe('home page', () => {
     jar = createCookieJar({ locale: 'ar' })
     render(withLocale('ar', await HomePage()))
     expect(screen.getByRole('heading', { level: 1, name: 'تشكيلة Panther الرجالي' })).toBeInTheDocument()
+    expect(screen.getByText('الأسعار بالجنيه المصري، والدفع كاش عند الاستلام في كل مصر.')).toBeInTheDocument()
+    expect(screen.getByText('اختار القطعة، المقاس، اللون، واطلب مباشرة في خطوات بسيطة.')).toBeInTheDocument()
     const shop = screen.getByRole('link', { name: 'اتفرج على التشكيلة' })
     expect(shop.querySelector('svg')).toHaveClass('rtl:rotate-180')
     expect(screen.getByRole('region', { name: 'وصل جديد' })).toBeInTheDocument()

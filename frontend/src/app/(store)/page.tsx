@@ -40,7 +40,10 @@ export default async function HomePage() {
       <section className="flex flex-col-reverse items-start gap-8 rounded-xl bg-muted px-6 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-14">
         <div className="flex flex-col items-start gap-4">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{format(t.home.heroTitle, { store: STORE_NAME })}</h1>
-          <p className="max-w-prose text-muted-foreground">{t.home.heroBody}</p>
+          <div className="flex max-w-prose flex-col gap-1 text-muted-foreground">
+            <p>{t.home.heroBody}</p>
+            <p>{t.home.heroSteps}</p>
+          </div>
           <Button asChild size="lg">
             <Link href="/products">
               {t.home.shopCollection}
