@@ -32,6 +32,9 @@ msdeploy -verb:sync -source:contentPath="<path>\dist" `
 
 The `-skip` rules keep the `.well-known` folder that the host uses for Let's Encrypt.
 
+Add `-enableRule:AppOffline` (and touch `dist/web.config`) so IIS restarts `node server.js`: when
+only `.next` files change, the running Node process keeps serving the old build.
+
 ## HTTPS
 
 `*.runasp.net` is covered by the host's Let's Encrypt wildcard certificate. `web.config` redirects
