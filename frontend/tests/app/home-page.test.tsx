@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import HomePage from '@/app/(store)/page'
 import { createCookieJar } from '../helpers/cookie-jar'
@@ -23,12 +23,9 @@ describe('home page', () => {
     jar = createCookieJar({ locale: 'ar' })
     render(withLocale('ar', await HomePage()))
     expect(screen.getByRole('heading', { level: 1, name: 'تشكيلة Panther الرجالي' })).toBeInTheDocument()
-    expect(screen.getByText('الأسعار بالجنيه المصري، والدفع كاش عند الاستلام في كل مصر.')).toBeInTheDocument()
     expect(screen.getByText('اختار القطعة، المقاس، اللون، واطلب مباشرة في خطوات بسيطة.')).toBeInTheDocument()
     const shop = screen.getByRole('link', { name: 'اتفرج على التشكيلة' })
     expect(shop.querySelector('svg')).toHaveClass('rtl:rotate-180')
-    expect(screen.getByRole('region', { name: 'وصل جديد' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'المنتجات اللي قبل' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'تسوق حسب القسم' })).toBeInTheDocument()
     const featured = screen.getByRole('region', { name: 'منتجات مميزة' })
     for (const card of within(featured).getAllByRole('article')) expect(card).toHaveTextContent(/ج\.م\./)
@@ -79,37 +76,12 @@ describe('home page', () => {
     expect(within(screen.getByRole('region', { name: 'Featured products' })).getAllByRole('article')).toHaveLength(3)
   })
 
-  it('shows the newest Men products in a "New arrivals" slider right under the introduction', async () => {
+  it('shows only the how-to-order line under the title, and no slider', async () => {
     await renderHome()
-    const slider = screen.getByRole('region', { name: 'New arrivals' })
-    expect(within(slider).getAllByRole('article')).toHaveLength(6)
-    expect(within(slider).getByRole('button', { name: 'Previous products' })).toBeInTheDocument()
-    expect(within(slider).getByRole('button', { name: 'Next products' })).toBeInTheDocument()
+    expect(screen.getByText('Pick the item, size and color, and order directly in a few simple steps.')).toBeInTheDocument()
+    expect(screen.queryByText(/Prices in EGP/)).not.toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
-    expect(headings).toEqual(['New arrivals', 'Shop by category', 'Featured products'])
-    expect(callCount('GET /api/products')).toBe(2)
-  })
-
-  it('shows the discount on products that are on sale', async () => {
-    await renderHome()
-    const slider = screen.getByRole('region', { name: 'New arrivals' })
-    const chinos = within(slider).getByRole('heading', { name: 'Slim Fit Chinos' }).closest('article')!
-    expect(chinos).toHaveTextContent(/Sale price EGP.900\.00/)
-    expect(chinos).toHaveTextContent(/Original price EGP.1,200\.00/)
-    expect(chinos).toHaveTextContent('-25%')
-  })
-
-  it.each([
-    ['there are no products', () => HttpResponse.json({ items: [], page: 1, pageSize: 12, totalCount: 0, totalPages: 0 })],
-    ['they cannot be loaded', () => apiError(500, 'internalError', 'Unexpected error.')],
-  ])('hides the slider when %s', async (_, respond) => {
-    server.use(
-      http.get('http://api.test/api/products', ({ request }) =>
-        new URL(request.url).searchParams.get('sort') === 'newest' ? respond() : undefined,
-      ),
-    )
-    await renderHome()
-    expect(screen.queryByRole('region', { name: 'New arrivals' })).not.toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Featured products' })).getAllByRole('article')).toHaveLength(3)
+    expect(headings).toEqual(['Shop by category', 'Featured products'])
+    expect(callCount('GET /api/products')).toBe(1)
   })
 })

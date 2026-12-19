@@ -88,16 +88,10 @@ export const en = {
   },
   home: {
     heroTitle: "{store} men's collection",
-    heroBody: 'Prices in EGP, cash on delivery across Egypt.',
     heroSteps: 'Pick the item, size and color, and order directly in a few simple steps.',
     shopCollection: 'Shop the collection',
-    newArrivals: 'New arrivals',
     shopByCategory: 'Shop by category',
     featured: 'Featured products',
-  },
-  slider: {
-    previous: 'Previous products',
-    next: 'Next products',
   },
   catalog: {
     heading: 'Products',
