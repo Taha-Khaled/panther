@@ -31,7 +31,7 @@ export const adminAr: AdminDictionary = {
     apply: 'طبق',
     clear: 'امسح الفلاتر',
     any: 'الكل',
-    search: 'دور',
+    search: 'بحث',
     status: 'الحالة',
     active: 'شغال',
     inactive: 'متوقف',

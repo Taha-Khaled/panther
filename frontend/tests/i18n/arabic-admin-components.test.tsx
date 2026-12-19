@@ -80,7 +80,7 @@ describe('products in Arabic', () => {
   it('filters with Arabic labels and choices', () => {
     renderWithI18n(<ProductFilters query={parseAdminProductQuery({})} categories={CATEGORY_TREE} />, 'ar')
     const form = screen.getByRole('form', { name: 'فلترة المنتجات' })
-    expect(within(form).getByLabelText('دور')).toHaveAttribute('placeholder', 'الاسم أو الرابط أو الكود (SKU)')
+    expect(within(form).getByLabelText('بحث')).toHaveAttribute('placeholder', 'الاسم أو الرابط أو الكود (SKU)')
     expect(within(within(form).getByLabelText('الحالة')).getAllByRole('option').map((o) => o.textContent)).toEqual(['الكل', 'شغال', 'متوقف'])
     expect(within(form).getByRole('option', { name: 'السعر: من الأرخص للأغلى' })).toBeInTheDocument()
     expect(within(form).getByRole('option', { name: 'T-Shirts' })).toBeInTheDocument()
